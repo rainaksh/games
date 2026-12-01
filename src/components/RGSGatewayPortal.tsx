@@ -532,7 +532,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
           <button
             type="button"
             onClick={() => setActiveModal('welcome')}
-            className="text-left focus:outline-none min-w-0 shrink-0"
+            className="text-left focus:outline-none min-w-0 shrink"
             title="About RAINAKSH GAMING SYSTEM"
           >
             <RGSBrandLogo variant="header" />

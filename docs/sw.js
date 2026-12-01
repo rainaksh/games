@@ -90,10 +90,10 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "revision": "f0b95c32ca6988912afb57219b701e91"
   }, {
     "url": "index.html",
-    "revision": "457fce90554719212c44e3b86a307128"
+    "revision": "45ae3100939bd3315110b41885cdf45f"
   }, {
     "url": "icon.svg",
-    "revision": "9e5272f748d5582c07708c7e66f5c1bd"
+    "revision": "4c75b1c10690c6fc8e7081abce4a45e8"
   }, {
     "url": "apple-touch-icon.png",
     "revision": "b688f2405c279bace7efbd021aa1c45d"
@@ -131,10 +131,10 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "url": "assets/ioisplay_party_lounge_1795361181501-DjHkvu3R.jpg",
     "revision": null
   }, {
-    "url": "assets/index-lzf0X9fM.js",
+    "url": "assets/index-CPqjslmL.js",
     "revision": null
   }, {
-    "url": "assets/index-BB04Vmvd.css",
+    "url": "assets/index-B_2Rv6OU.css",
     "revision": null
   }, {
     "url": "assets/game_undercover_spy_1795361181362-B4vtuEHY.jpg",
@@ -146,53 +146,53 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "url": "assets/game_draw_guess_1795361181162-fgzu1EZn.jpg",
     "revision": null
   }, {
-    "url": "assets/VoiceRoomView-BXnTq9Ra.js",
+    "url": "assets/VoiceRoomView-B_JyO0Ty.js",
     "revision": null
   }, {
-    "url": "assets/TasksView-CppwkTle.js",
+    "url": "assets/TasksView-CktXrTBG.js",
     "revision": null
   }, {
-    "url": "assets/StoreAndAvatarView-11my3Syw.js",
+    "url": "assets/StoreAndAvatarView-DYvSzYT7.js",
     "revision": null
   }, {
-    "url": "assets/Spatial3DArena-BSelzyIQ.js",
+    "url": "assets/Spatial3DArena-WevzTtoG.js",
     "revision": null
   }, {
-    "url": "assets/SocialHubView-C-dHbUTV.js",
+    "url": "assets/SocialHubView-Bxfl2tnT.js",
     "revision": null
   }, {
-    "url": "assets/RoomInfoModal-BugyrrMF.js",
+    "url": "assets/RoomInfoModal-DrnqSlgK.js",
     "revision": null
   }, {
-    "url": "assets/RewardsAndRanksView-SL1810zc.js",
+    "url": "assets/RewardsAndRanksView-st2mha9u.js",
     "revision": null
   }, {
-    "url": "assets/RGSStatusAndPostStudio-BADrPmAa.js",
+    "url": "assets/RGSStatusAndPostStudio-DxuqlR1b.js",
     "revision": null
   }, {
-    "url": "assets/ProfileView-DV1gUXk1.js",
+    "url": "assets/ProfileView-BSVZBppI.js",
     "revision": null
   }, {
-    "url": "assets/MomentsView-ChTKQjNM.js",
+    "url": "assets/MomentsView-D42p7kJX.js",
     "revision": null
   }, {
-    "url": "assets/LobbyView-DIwvooPA.js",
+    "url": "assets/LobbyView-DDhA7Wrf.js",
     "revision": null
   }, {
-    "url": "assets/GamesHubView--lwjpMhZ.js",
+    "url": "assets/GamesHubView-DIwGz2qF.js",
     "revision": null
   }, {
-    "url": "assets/Avatar3D-CiKG_etS.js",
+    "url": "assets/Avatar3D-B9yO-9la.js",
     "revision": null
   }, {
-    "url": "assets/AdminAnalyticsView-CsWErRol.js",
+    "url": "assets/AdminAnalyticsView-K3BKkh3L.js",
     "revision": null
   }, {
     "url": "apple-touch-icon.png",
     "revision": "b688f2405c279bace7efbd021aa1c45d"
   }, {
     "url": "icon.svg",
-    "revision": "9e5272f748d5582c07708c7e66f5c1bd"
+    "revision": "4c75b1c10690c6fc8e7081abce4a45e8"
   }, {
     "url": "pwa-192x192.png",
     "revision": "f0b95c32ca6988912afb57219b701e91"
