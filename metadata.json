@@ -1,0 +1,6 @@
+{
+  "name": "ioisplay",
+  "description": "ioisplay is a real-time 3D social party gaming platform featuring voice rooms, customizable 3D avatars, party mini-games, guilds, moments, leaderboards, and rewards.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": []
+}

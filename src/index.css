@@ -1,0 +1,248 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Outfit', system-ui, sans-serif;
+    --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-body);
+    overscroll-behavior: none;
+    overflow-x: hidden;
+  }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.5);
+}
+
+@keyframes floatGift {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.92);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+  85% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.96);
+  }
+}
+
+.animate-gift-banner {
+  animation: floatGift 3.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes floatEmote {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.22);
+  }
+  75% {
+    opacity: 1;
+    transform: translate(-50%, -22px) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -34px) scale(0.85);
+  }
+}
+
+.animate-float-emote {
+  animation: floatEmote 2.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Subtle low-opacity RGS brand watermark across main app container */
+.rgs-app-watermark {
+  position: relative;
+  isolation: isolate;
+}
+
+.rgs-app-watermark::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.04;
+  background-repeat: repeat;
+  background-size: 240px 240px;
+  background-position: center;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg transform='rotate(-24 120 120)' fill='none'%3E%3Cpolygon points='120,56 144,70 144,96 120,110 96,96 96,70' stroke='%230f172a' stroke-width='2'/%3E%3Ctext x='120' y='148' text-anchor='middle' fill='%230f172a' font-family='Outfit,sans-serif' font-weight='900' font-size='34' letter-spacing='7'%3ERGS%3C/text%3E%3C/g%3E%3C/svg%3E");
+}
+
+.dark .rgs-app-watermark::before {
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg transform='rotate(-24 120 120)' fill='none'%3E%3Cpolygon points='120,56 144,70 144,96 120,110 96,96 96,70' stroke='%23f59e0b' stroke-width='2'/%3E%3Ctext x='120' y='148' text-anchor='middle' fill='%2338bdf8' font-family='Outfit,sans-serif' font-weight='900' font-size='34' letter-spacing='7'%3ERGS%3C/text%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* 3D Premium Tactile & Glowing Active Button System */
+.rgs-btn-3d {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
+  box-shadow: 0 3px 0 rgba(15, 23, 42, 0.28), 0 6px 14px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.rgs-btn-3d:hover:not(:disabled) {
+  transform: translateY(-1px) scale(1.02);
+  box-shadow: 0 5px 0 rgba(15, 23, 42, 0.32), 0 10px 20px rgba(6, 182, 212, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.rgs-btn-3d:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.3), 0 3px 8px rgba(15, 23, 42, 0.16);
+}
+
+.rgs-btn-3d-active {
+  position: relative;
+  z-index: 2;
+  transform: translateY(-2px) scale(1.06);
+  box-shadow:
+    0 5px 0 rgba(14, 116, 144, 0.7),
+    0 0 18px rgba(34, 211, 238, 0.55),
+    0 0 32px rgba(59, 130, 246, 0.35),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55);
+  filter: brightness(1.08);
+}
+
+.rgs-btn-3d-active:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.08);
+  box-shadow:
+    0 6px 0 rgba(14, 116, 144, 0.75),
+    0 0 24px rgba(34, 211, 238, 0.7),
+    0 0 40px rgba(245, 158, 11, 0.35),
+    inset 0 1px 1px rgba(255, 255, 255, 0.65);
+}
+
+@keyframes eqBar {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-eq-bar {
+  animation: eqBar 0.75s ease-in-out infinite;
+  transform-origin: bottom;
+}
+
+@keyframes soundToggleBounce {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  30% {
+    transform: scale(1.28) rotate(-8deg);
+  }
+  65% {
+    transform: scale(0.92) rotate(4deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.animate-sound-bounce {
+  animation: soundToggleBounce 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform-origin: center;
+}
+
+@keyframes rgsZoomOutIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-rgs-zoom-out-in {
+  animation: rgsZoomOutIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Mobile-first responsive guarantee: prevent clipping & horizontal overflow on narrow viewports */
+* {
+  box-sizing: border-box;
+}
+
+.rgs-wrap-safe {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+@media (max-width: 640px) {
+  .rgs-btn-3d-active {
+    transform: translateY(-1px) scale(1.02);
+  }
+  .rgs-btn-3d:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sound-bounce,
+  .animate-eq-bar,
+  .animate-float-emote,
+  .animate-gift-banner,
+  .animate-rgs-zoom-out-in {
+    animation: none !important;
+  }
+}

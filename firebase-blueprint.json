@@ -1,0 +1,873 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Public social and gaming profile for an ioisplay player (no PII).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "playerCode": { "type": "string", "minLength": 4, "maxLength": 16, "pattern": "^[A-Z0-9]+$" },
+        "username": { "type": "string", "minLength": 3, "maxLength": 16, "pattern": "^[a-zA-Z0-9]+$" },
+        "usernameLower": { "type": "string", "minLength": 3, "maxLength": 16, "pattern": "^[a-z0-9]+$" },
+        "roomId": { "type": "string", "minLength": 5, "maxLength": 8, "pattern": "^[0-9]+$" },
+        "sponsorId": { "type": "string", "maxLength": 16, "pattern": "^[A-Z0-9]*$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "bio": { "type": "string", "maxLength": 200 },
+        "gender": { "type": "string", "enum": ["male", "female", "other"] },
+        "coins": { "type": "integer" },
+        "blueCoins": { "type": "integer" },
+        "orangeCoins": { "type": "integer" },
+        "diamonds": { "type": "integer" },
+        "cosmeticShards": { "type": "integer" },
+        "exp": { "type": "integer" },
+        "level": { "type": "integer" },
+        "charm": { "type": "integer" },
+        "activeness": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "lastCheckInDate": { "type": "string", "maxLength": 20 },
+        "weeklyPopupClaimedOnce": { "type": "boolean" },
+        "claimedWeeklyDays": { "type": "array" },
+        "completedTasks": { "type": "array" },
+        "ownedFrames": { "type": "array" },
+        "activeFrame": { "type": "string", "maxLength": 32 },
+        "ownedSkins": { "type": "array" },
+        "avatarConfig": { "type": "object" },
+        "guildId": { "type": "string", "maxLength": 32 },
+        "guildName": { "type": "string", "maxLength": 40 },
+        "relationshipPartnerUid": { "type": "string", "maxLength": 128 },
+        "relationshipPartnerName": { "type": "string", "maxLength": 40 },
+        "relationshipTag": { "type": "string", "enum": ["NONE", "CP", "BESTIE", "BRO", "SIS", "MENTOR", "RIVAL"] },
+        "relationshipPoints": { "type": "integer" },
+        "isMuted": { "type": "boolean" },
+        "isBanned": { "type": "boolean" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "inviteCount": { "type": "integer" },
+        "gamesPlayed": { "type": "integer" },
+        "gamesWon": { "type": "integer" },
+        "totalCoinsGifted": { "type": "integer" },
+        "giftsSentCount": { "type": "integer" },
+        "interests": { "type": "array" },
+        "preferredLanguage": { "type": "string", "maxLength": 24 },
+        "lastPlayedGame": { "type": "string", "enum": ["NONE", "DRAW_GUESS", "LUDO", "WHO_SPY", "SPATIAL_3D", "TRICKSTER_CAFE", "HIDE_SEEK", "SPACE_WEREWOLF", "OH_MY_CARD", "BINGO", "MIC_GRAB", "TYPING_ARENA", "WORD_CHAIN"] },
+        "featuredBadge": { "type": "string", "maxLength": 32 },
+        "country": { "type": "string", "maxLength": 40 },
+        "activeTitle": { "type": "string", "maxLength": 40 },
+        "activeChatBubble": { "type": "string", "maxLength": 40 },
+        "activeProfileEffect": { "type": "string", "maxLength": 40 },
+        "activeMount": { "type": "string", "maxLength": 40 },
+        "activeWallDecor": { "type": "string", "maxLength": 40 },
+        "activeGiftBadge": { "type": "string", "maxLength": 40 },
+        "activeRoomBackground": { "type": "string", "maxLength": 40 },
+        "bffSlotsUnlocked": { "type": "integer" },
+        "giftStarsTotal": { "type": "integer" },
+        "giftsReceivedCount": { "type": "integer" },
+        "ownedShopItems": { "type": "array" },
+        "claimedStarMilestones": { "type": "array" },
+        "socialLinks": { "type": "object" },
+        "typingBestWpm": { "type": "integer" },
+        "typingAvgAccuracy": { "type": "integer" },
+        "typingLessonsCompleted": { "type": "integer" },
+        "typingRacesWon": { "type": "integer" },
+        "typingBossHighScore": { "type": "integer" },
+        "giveawayTickets": { "type": "integer" },
+        "activeProfileTheme": { "type": "string", "maxLength": 40 },
+        "activeChatBadge": { "type": "string", "maxLength": 40 },
+        "accountType": { "type": "string", "enum": ["free_gaming", "earning_plan"] },
+        "selectedPlanId": { "type": "string", "maxLength": 24 },
+        "requestedPlanId": { "type": "string", "maxLength": 24 },
+        "approvalStatus": { "type": "string", "enum": ["active", "pending", "rejected"] },
+        "registrationCompleted": { "type": "boolean" },
+        "adminNote": { "type": "string", "maxLength": 200 },
+        "watchedRoomIds": { "type": "array" },
+        "securityQuestion": { "type": "string", "maxLength": 120 },
+        "preferredTheme": { "type": "string", "enum": ["light", "dark"] },
+        "wallpaperPreset": { "type": "string", "maxLength": 40 },
+        "lastActiveTab": { "type": "string", "maxLength": 24 },
+        "lastActiveRoomId": { "type": "string", "maxLength": 16 },
+        "lastCloudSyncMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "playerCode", "username", "usernameLower", "roomId", "displayName", "coins", "diamonds", "exp", "level", "charm", "activeness", "isMuted", "isBanned", "role", "createdAt", "updatedAt"]
+    },
+    "PlayerPrivateInfo": {
+      "title": "PlayerPrivateInfo",
+      "description": "PII and encrypted cross-device sync state restricted to owner or admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "upiAddress": { "type": "string", "maxLength": 120 },
+        "paymentRef": { "type": "string", "maxLength": 80 },
+        "fullName": { "type": "string", "maxLength": 80 },
+        "cityState": { "type": "string", "maxLength": 80 },
+        "sponsorInput": { "type": "string", "maxLength": 32 },
+        "registrationSource": { "type": "string", "maxLength": 32 },
+        "notificationPrefs": { "type": "object" },
+        "encryptedSyncBlob": { "type": "string", "maxLength": 8000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "notificationPrefs", "updatedAt"]
+    },
+    "UniqueHandle": {
+      "title": "UniqueHandle",
+      "description": "Global uniqueness lock across playerCode, usernameLower, numeric roomId, phoneHash, and emailHash.",
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "minLength": 3, "maxLength": 72, "pattern": "^[a-zA-Z0-9]+$" },
+        "kind": { "type": "string", "enum": ["playerCode", "username", "roomId", "phoneHash", "emailHash"] },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["key", "kind", "ownerUid", "createdAt"]
+    },
+    "PartyRoom": {
+      "title": "PartyRoom",
+      "description": "Real-time voice party room identified by numeric Room ID.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string", "minLength": 5, "maxLength": 8, "pattern": "^[0-9]+$" },
+        "hostUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "hostCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "hostName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "topic": { "type": "string", "enum": ["Party", "Music", "Gaming", "Chill", "Quiz"] },
+        "activeGame": { "type": "string", "enum": ["NONE", "DRAW_GUESS", "LUDO", "WHO_SPY", "SPATIAL_3D", "TRICKSTER_CAFE", "HIDE_SEEK", "SPACE_WEREWOLF", "OH_MY_CARD", "BINGO", "MIC_GRAB", "TYPING_ARENA", "WORD_CHAIN"] },
+        "roomTheme": { "type": "string", "enum": ["lounge", "beach", "nightclub", "cabin"] },
+        "language": { "type": "string", "maxLength": 24 },
+        "tags": { "type": "array" },
+        "djTrackTitle": { "type": "string", "maxLength": 80 },
+        "djTrackUrl": { "type": "string", "maxLength": 260 },
+        "djIsPlaying": { "type": "boolean" },
+        "djUpdatedBy": { "type": "string", "maxLength": 40 },
+        "seatCount": { "type": "integer" },
+        "onlineCount": { "type": "integer" },
+        "charmTotal": { "type": "integer" },
+        "isOfficial": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "hostUid", "hostCode", "hostName", "title", "topic", "activeGame", "seatCount", "onlineCount", "charmTotal", "createdAt", "updatedAt"]
+    },
+    "RoomSeat": {
+      "title": "RoomSeat",
+      "description": "Voice mic seat in a party room.",
+      "type": "object",
+      "properties": {
+        "seatIndex": { "type": "integer" },
+        "occupantUid": { "type": "string", "maxLength": 128 },
+        "occupantName": { "type": "string", "maxLength": 40 },
+        "occupantCode": { "type": "string", "maxLength": 16 },
+        "occupantFrame": { "type": "string", "maxLength": 32 },
+        "isMicOn": { "type": "boolean" },
+        "isSpeaking": { "type": "boolean" },
+        "charmInRoom": { "type": "integer" },
+        "activeEmote": { "type": "string", "maxLength": 24 },
+        "emoteTs": { "type": "integer" },
+        "occupantAvatar": { "type": "object" },
+        "poseState": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seatIndex", "occupantUid", "isMicOn", "isSpeaking", "charmInRoom", "updatedAt"]
+    },
+    "RoomGuestbookEntry": {
+      "title": "RoomGuestbookEntry",
+      "description": "Persistent visitor message signed in a voice room guestbook.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "authorCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "authorFrame": { "type": "string", "maxLength": 32 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "authorName", "authorCode", "message", "createdAt"]
+    },
+    "RoomMessage": {
+      "title": "RoomMessage",
+      "description": "Chat, gift, or file message inside a party room.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "senderCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "senderFrame": { "type": "string", "maxLength": 32 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "type": { "type": "string", "enum": ["chat", "gift", "system", "file"] },
+        "giftId": { "type": "string", "maxLength": 32 },
+        "fileName": { "type": "string", "maxLength": 80 },
+        "fileDataUrl": { "type": "string", "maxLength": 12000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "senderCode", "text", "type", "createdAt"]
+    },
+    "MomentPost": {
+      "title": "MomentPost",
+      "description": "Social moment post shared by a player.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "authorCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "authorFrame": { "type": "string", "maxLength": 32 },
+        "authorLevel": { "type": "integer" },
+        "content": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "tag": { "type": "string", "enum": ["Highlight", "Party", "Achievement", "Mood", "Squad"] },
+        "imageDataUrl": { "type": "string", "maxLength": 150000 },
+        "likesCount": { "type": "integer" },
+        "giftsCount": { "type": "integer" },
+        "isFlagged": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "authorName", "authorCode", "content", "tag", "likesCount", "giftsCount", "isFlagged", "createdAt", "updatedAt"]
+    },
+    "MomentLike": {
+      "title": "MomentLike",
+      "description": "Like record on a moment post.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "MomentComment": {
+      "title": "MomentComment",
+      "description": "Comment on a moment post.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "authorCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "authorName", "authorCode", "text", "createdAt"]
+    },
+    "Guild": {
+      "title": "Guild",
+      "description": "Player family or guild group.",
+      "type": "object",
+      "properties": {
+        "guildId": { "type": "string", "minLength": 4, "maxLength": 12, "pattern": "^[A-Z0-9]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "motto": { "type": "string", "maxLength": 120 },
+        "emblem": { "type": "string", "enum": ["crown", "flame", "shield", "star", "dragon"] },
+        "leaderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "leaderName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "deputyUid": { "type": "string", "maxLength": 128 },
+        "deputyName": { "type": "string", "maxLength": 40 },
+        "adminNames": { "type": "array" },
+        "rulesText": { "type": "string", "maxLength": 300 },
+        "familyFund": { "type": "integer" },
+        "maxMembers": { "type": "integer" },
+        "level": { "type": "integer" },
+        "activeness": { "type": "integer" },
+        "memberCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["guildId", "name", "motto", "emblem", "leaderUid", "leaderName", "level", "activeness", "memberCount", "createdAt", "updatedAt"]
+    },
+    "GlobalMessage": {
+      "title": "GlobalMessage",
+      "description": "Global chat channel message.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "senderCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "senderLevel": { "type": "integer" },
+        "senderFrame": { "type": "string", "maxLength": 32 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "type": { "type": "string", "enum": ["chat", "brag", "file"] },
+        "fileName": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "senderCode", "text", "type", "createdAt"]
+    },
+    "DirectThread": {
+      "title": "DirectThread",
+      "description": "Private 1-on-1 chat thread metadata.",
+      "type": "object",
+      "properties": {
+        "participants": { "type": "array" },
+        "participantNames": { "type": "object" },
+        "lastMessage": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participants", "lastMessage", "updatedAt"]
+    },
+    "DirectMessage": {
+      "title": "DirectMessage",
+      "description": "Message inside a private direct thread.",
+      "type": "object",
+      "properties": {
+        "participants": { "type": "array" },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "fileName": { "type": "string", "maxLength": 80 },
+        "fileDataUrl": { "type": "string", "maxLength": 12000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participants", "senderUid", "senderName", "text", "createdAt"]
+    },
+    "SystemCounter": {
+      "title": "SystemCounter",
+      "description": "Atomic sequential counter for unique player codes.",
+      "type": "object",
+      "properties": {
+        "nextSeq": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nextSeq", "updatedAt"]
+    },
+    "RelationshipRequest": {
+      "title": "RelationshipRequest",
+      "description": "Relationship tag bond or invitation between two players.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "fromName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "fromCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "toUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "toName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "toCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "tag": { "type": "string", "enum": ["CP", "BESTIE", "BRO", "SIS", "MENTOR", "RIVAL"] },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUid", "fromName", "fromCode", "toUid", "toName", "toCode", "tag", "status", "createdAt", "updatedAt"]
+    },
+    "Friendship": {
+      "title": "Friendship",
+      "description": "Facebook-style bidirectional friend connection and friend requests between two players.",
+      "type": "object",
+      "properties": {
+        "requesterUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "requesterName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "requesterCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "recipientUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "recipientName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "recipientCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "participants": { "type": "array" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["requesterUid", "requesterName", "requesterCode", "recipientUid", "recipientName", "recipientCode", "participants", "status", "createdAt", "updatedAt"]
+    },
+    "ModerationReport": {
+      "title": "ModerationReport",
+      "description": "User or content moderation report for admins.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "targetUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "targetName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "targetType": { "type": "string", "enum": ["user", "moment", "message"] },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reason": { "type": "string", "minLength": 3, "maxLength": 300 },
+        "status": { "type": "string", "enum": ["open", "resolved", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterUid", "targetUid", "targetName", "targetType", "targetId", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "PlayerNotification": {
+      "title": "PlayerNotification",
+      "description": "Alert item for tournaments, gifts, relationships, or guild updates.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "category": { "type": "string", "enum": ["tournament", "gift", "relationship", "guild", "system"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "title", "body", "category", "read", "createdAt"]
+    },
+    "GameMatch": {
+      "title": "GameMatch",
+      "description": "Authoritative real-time multiplayer match room across Draw & Guess, Ludo, Who's the Spy, and 3D Ring Toss.",
+      "type": "object",
+      "properties": {
+        "matchId": { "type": "string", "minLength": 4, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gameType": { "type": "string", "enum": ["DRAW_GUESS", "LUDO", "WHO_SPY", "SPATIAL_3D", "TRICKSTER_CAFE", "HIDE_SEEK", "SPACE_WEREWOLF", "OH_MY_CARD", "BINGO", "MIC_GRAB", "TYPING_ARENA", "WORD_CHAIN"] },
+        "roomId": { "type": "string", "maxLength": 16 },
+        "hostUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "hostName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["waiting", "playing", "finished"] },
+        "maxPlayers": { "type": "integer" },
+        "round": { "type": "integer" },
+        "phase": { "type": "string", "enum": ["lobby", "draw", "clue", "vote", "ludo", "ring3d", "arcade", "result"] },
+        "turnUid": { "type": "string", "maxLength": 128 },
+        "drawerUid": { "type": "string", "maxLength": 128 },
+        "secretWord": { "type": "string", "maxLength": 40 },
+        "wordHint": { "type": "string", "maxLength": 40 },
+        "diceValue": { "type": "integer" },
+        "hasRolled": { "type": "boolean" },
+        "winnerUid": { "type": "string", "maxLength": 128 },
+        "winnerName": { "type": "string", "maxLength": 40 },
+        "statusText": { "type": "string", "maxLength": 200 },
+        "roundEndsAtMs": { "type": "integer" },
+        "participantUids": { "type": "array" },
+        "playersMap": { "type": "object" },
+        "cluesMap": { "type": "object" },
+        "votesMap": { "type": "object" },
+        "customState": { "type": "string", "maxLength": 6000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["matchId", "gameType", "hostUid", "hostName", "status", "maxPlayers", "round", "phase", "participantUids", "playersMap", "createdAt", "updatedAt"]
+    },
+    "MatchStroke": {
+      "title": "MatchStroke",
+      "description": "Live Draw & Guess canvas stroke segment synchronized across participants.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "seq": { "type": "integer" },
+        "round": { "type": "integer" },
+        "color": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "size": { "type": "integer" },
+        "isClear": { "type": "boolean" },
+        "coords": { "type": "string", "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "seq", "round", "color", "size", "isClear", "coords", "createdAt"]
+    },
+    "MatchEvent": {
+      "title": "MatchEvent",
+      "description": "Live guess or match action event inside a multiplayer game match.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "kind": { "type": "string", "enum": ["guess", "correct", "system"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "text", "kind", "createdAt"]
+    },
+    "MatchSecret": {
+      "title": "MatchSecret",
+      "description": "Owner-only secret card dealt for Who's the Spy rounds.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "word": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "isSpy": { "type": "boolean" },
+        "round": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "word", "isSpy", "round", "createdAt"]
+    },
+    "AdminAccountVaultEntry": {
+      "title": "AdminAccountVaultEntry",
+      "description": "Admin-only encrypted & PBKDF2-hashed account credential record for ranked player management.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "rankTier": { "type": "integer" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "username": { "type": "string", "minLength": 3, "maxLength": 16, "pattern": "^[a-zA-Z0-9]+$" },
+        "playerCode": { "type": "string", "minLength": 4, "maxLength": 16, "pattern": "^[A-Z0-9]+$" },
+        "roomId": { "type": "string", "minLength": 5, "maxLength": 8, "pattern": "^[0-9]+$" },
+        "loginAddress": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "passwordHash": { "type": "string", "minLength": 32, "maxLength": 128 },
+        "passwordSalt": { "type": "string", "minLength": 16, "maxLength": 64 },
+        "encryptedCredential": { "type": "string", "minLength": 16, "maxLength": 2000 },
+        "iv": { "type": "string", "minLength": 8, "maxLength": 64 },
+        "vaultSalt": { "type": "string", "minLength": 16, "maxLength": 64 },
+        "keyVersion": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "rankTier", "displayName", "username", "playerCode", "roomId",
+        "loginAddress", "passwordHash", "passwordSalt", "encryptedCredential",
+        "iv", "vaultSalt", "keyVersion", "createdAt", "updatedAt"
+      ]
+    },
+    "GiftWallEntry": {
+      "title": "GiftWallEntry",
+      "description": "Per-gift lit status, star progress (1-3), and top sender record on a player's Gift Wall.",
+      "type": "object",
+      "properties": {
+        "giftId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "totalCount": { "type": "integer" },
+        "stars": { "type": "integer" },
+        "topSenderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "topSenderName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "topSenderCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "topSenderCoins": { "type": "integer" },
+        "lastSenderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "lastSenderName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["giftId", "totalCount", "stars", "topSenderUid", "topSenderName", "topSenderCode", "topSenderCoins", "lastSenderUid", "lastSenderName", "updatedAt"]
+    },
+    "GiftRecord": {
+      "title": "GiftRecord",
+      "description": "Persistent gift transaction ledger supporting charm, 5x coin rewards, guard points, and private gifting.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "senderCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "senderFrame": { "type": "string", "maxLength": 32 },
+        "recipientUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "recipientName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "recipientCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "giftId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "giftName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "quantity": { "type": "integer" },
+        "totalGold": { "type": "integer" },
+        "charmDelta": { "type": "integer" },
+        "goldReward": { "type": "integer" },
+        "guardDelta": { "type": "integer" },
+        "isPrivate": { "type": "boolean" },
+        "roomId": { "type": "string", "maxLength": 16 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "senderCode", "recipientUid", "recipientName", "recipientCode", "giftId", "giftName", "quantity", "totalGold", "charmDelta", "goldReward", "guardDelta", "isPrivate", "createdAt"]
+    },
+    "GuardLink": {
+      "title": "GuardLink",
+      "description": "Guard points accumulated between a supporter and target player (1000 unlocks BFF).",
+      "type": "object",
+      "properties": {
+        "supporterUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "supporterName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "supporterCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "supporterFrame": { "type": "string", "maxLength": 32 },
+        "targetUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "targetName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "targetCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "targetFrame": { "type": "string", "maxLength": 32 },
+        "guardPoints": { "type": "integer" },
+        "isBffUnlocked": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["supporterUid", "supporterName", "supporterCode", "targetUid", "targetName", "targetCode", "guardPoints", "isBffUnlocked", "updatedAt"]
+    },
+    "BffBond": {
+      "title": "BffBond",
+      "description": "Multi-slot BFF pairing created via 4000 Gold Voice Room Auction or 1000 Guard.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "fromName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "fromCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "fromFrame": { "type": "string", "maxLength": 32 },
+        "toUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "toName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "toCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "toFrame": { "type": "string", "maxLength": 32 },
+        "participants": { "type": "array" },
+        "bffType": { "type": "string", "enum": ["BRO_SIS", "BESTIES", "BRO", "CONFIDANT", "APPRENTICE", "SIBLING"] },
+        "unlockMethod": { "type": "string", "enum": ["AUCTION_4000", "GUARD_1000"] },
+        "auctionGoldPaid": { "type": "integer" },
+        "guardPointsSnapshot": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "active", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUid", "fromName", "fromCode", "toUid", "toName", "toCode", "participants", "bffType", "unlockMethod", "auctionGoldPaid", "guardPointsSnapshot", "status", "createdAt", "updatedAt"]
+    },
+    "RgsSystemConfig": {
+      "title": "RgsSystemConfig",
+      "description": "Admin-controlled platform settings synced across all devices.",
+      "type": "object",
+      "properties": {
+        "welcomeTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "welcomeMessage": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "noticeBanner": { "type": "string", "maxLength": 300 },
+        "officialUpiId": { "type": "string", "maxLength": 120 },
+        "supportContact": { "type": "string", "maxLength": 120 },
+        "telegramUsername": { "type": "string", "maxLength": 64 },
+        "telegramUrl": { "type": "string", "maxLength": 200 },
+        "officeAddress": { "type": "string", "maxLength": 200 },
+        "aboutTitle": { "type": "string", "maxLength": 120 },
+        "aboutDescription": { "type": "string", "maxLength": 1200 },
+        "aboutPhotoDataUrl": { "type": "string", "maxLength": 250000 },
+        "adminDisplayName": { "type": "string", "maxLength": 60 },
+        "companyTagline": { "type": "string", "maxLength": 120 },
+        "registrationSheetId": { "type": "string", "maxLength": 128 },
+        "registrationSheetUrl": { "type": "string", "maxLength": 260 },
+        "registrationSheetAutoExport": { "type": "boolean" },
+        "registrationSheetLastSyncIso": { "type": "string", "maxLength": 64 },
+        "allowRegistrations": { "type": "boolean" },
+        "allowFreeGaming": { "type": "boolean" },
+        "allowEarningPlans": { "type": "boolean" },
+        "maintenanceMode": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["welcomeTitle", "welcomeMessage", "allowRegistrations", "allowFreeGaming", "allowEarningPlans", "maintenanceMode", "updatedAt"]
+    },
+    "AuthLookupRecord": {
+      "title": "AuthLookupRecord",
+      "description": "Identifier-to-auth-email lookup record enabling login and security-question recovery via User ID, Username, Mobile, or Email.",
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": { "type": "string", "enum": ["code", "username", "phone", "email"] },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authEmail": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "playerCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "username": { "type": "string", "minLength": 3, "maxLength": 16 },
+        "securityQuestion": { "type": "string", "maxLength": 120 },
+        "secAnswerHash": { "type": "string", "maxLength": 128 },
+        "secAnswerSalt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["key", "kind", "uid", "authEmail", "playerCode", "username", "securityQuestion", "secAnswerHash", "secAnswerSalt", "updatedAt"]
+    },
+    "HomePromoSlide": {
+      "title": "HomePromoSlide",
+      "description": "Admin-uploaded promo photo slide (slots 1 to 7) displayed as a dynamic-size popup exclusively on the Home page.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "slot": { "type": "integer" },
+        "title": { "type": "string", "maxLength": 80 },
+        "linkUrl": { "type": "string", "maxLength": 200 },
+        "imageDataUrl": { "type": "string", "maxLength": 260000 },
+        "naturalWidth": { "type": "integer" },
+        "naturalHeight": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slot", "title", "linkUrl", "imageDataUrl", "naturalWidth", "naturalHeight", "active", "updatedAt"]
+    },
+    "SupportInquiry": {
+      "title": "SupportInquiry",
+      "description": "Contact Us inquiry submitted by users for Admin response.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "telegramOrPhone": { "type": "string", "maxLength": 64 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "name", "email", "telegramOrPhone", "subject", "message", "status", "createdAt"]
+    },
+    "DeviceSession": {
+      "title": "DeviceSession",
+      "description": "Steam-style cross-device active login session and cloud save checkpoint.",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string", "minLength": 4, "maxLength": 64 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "deviceLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "platform": { "type": "string", "enum": ["mobile", "tablet", "desktop"] },
+        "activeTab": { "type": "string", "maxLength": 24 },
+        "activeRoomId": { "type": "string", "maxLength": 16 },
+        "activeMatchId": { "type": "string", "maxLength": 40 },
+        "cloudSaveRev": { "type": "integer" },
+        "darkMode": { "type": "boolean" },
+        "wallpaperPreset": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["online", "revoked"] },
+        "lastActiveAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceId", "uid", "deviceLabel", "platform", "activeTab", "activeRoomId", "activeMatchId", "cloudSaveRev", "darkMode", "wallpaperPreset", "status", "lastActiveAt", "createdAt"]
+    },
+    "Rivalry": {
+      "title": "Rivalry",
+      "description": "Enemy & Rival record with head-to-head match score, blocking, and duel invites.",
+      "type": "object",
+      "properties": {
+        "challengerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "challengerName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "challengerCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "targetUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "targetName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "targetCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "participants": { "type": "array" },
+        "reasonTag": { "type": "string", "enum": ["MATCH_RIVAL", "TRASH_TALK", "BETRAYAL", "NEMESIS"] },
+        "note": { "type": "string", "maxLength": 160 },
+        "tauntText": { "type": "string", "maxLength": 140 },
+        "status": { "type": "string", "enum": ["active", "truce"] },
+        "blockedByUids": { "type": "array" },
+        "winsMap": { "type": "object" },
+        "duelGameType": { "type": "string", "maxLength": 24 },
+        "duelMatchId": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["challengerUid", "challengerName", "challengerCode", "targetUid", "targetName", "targetCode", "participants", "reasonTag", "note", "tauntText", "status", "blockedByUids", "winsMap", "duelGameType", "duelMatchId", "createdAt", "updatedAt"]
+    },
+    "RtcSignal": {
+      "title": "RtcSignal",
+      "description": "WebRTC peer-to-peer voice audio signaling message inside a 3D Voice Room.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "toUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": { "type": "string", "enum": ["offer", "answer", "ice", "leave"] },
+        "payload": { "type": "string", "maxLength": 8000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUid", "toUid", "kind", "payload", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/players/{uid}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Public player profile documents."
+    },
+    "/users_private/{uid}": {
+      "schema": { "$ref": "#/entities/PlayerPrivateInfo" },
+      "description": "Private PII and encrypted sync settings."
+    },
+    "/unique_handles/{handleKey}": {
+      "schema": { "$ref": "#/entities/UniqueHandle" },
+      "description": "Global uniqueness registry for playerCode, username, and roomId."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/PartyRoom" },
+      "description": "Live party voice rooms indexed by numeric roomId."
+    },
+    "/rooms/{roomId}/seats/{seatId}": {
+      "schema": { "$ref": "#/entities/RoomSeat" },
+      "description": "Mic seats (0-7) inside a party room."
+    },
+    "/rooms/{roomId}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/RoomMessage" },
+      "description": "Real-time messages, gifts, and shared files inside a party room."
+    },
+    "/rooms/{roomId}/guestbook/{entryId}": {
+      "schema": { "$ref": "#/entities/RoomGuestbookEntry" },
+      "description": "Persistent room guestbook messages visible to owner and subsequent visitors."
+    },
+    "/moments/{momentId}": {
+      "schema": { "$ref": "#/entities/MomentPost" },
+      "description": "Social moments feed posts."
+    },
+    "/moments/{momentId}/likes/{uid}": {
+      "schema": { "$ref": "#/entities/MomentLike" },
+      "description": "Moment like records."
+    },
+    "/moments/{momentId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/MomentComment" },
+      "description": "Comments on moment posts."
+    },
+    "/guilds/{guildId}": {
+      "schema": { "$ref": "#/entities/Guild" },
+      "description": "Families / guilds directory."
+    },
+    "/guilds/{guildId}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/GlobalMessage" },
+      "description": "Guild internal chat messages."
+    },
+    "/global_chat/{msgId}": {
+      "schema": { "$ref": "#/entities/GlobalMessage" },
+      "description": "Global chat channel messages."
+    },
+    "/direct_messages/{threadId}": {
+      "schema": { "$ref": "#/entities/DirectThread" },
+      "description": "Private 1-on-1 DM threads."
+    },
+    "/direct_messages/{threadId}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/DirectMessage" },
+      "description": "Private 1-on-1 messages."
+    },
+    "/relationships/{relId}": {
+      "schema": { "$ref": "#/entities/RelationshipRequest" },
+      "description": "Relationship tag invites and active bonds."
+    },
+    "/friendships/{friendshipId}": {
+      "schema": { "$ref": "#/entities/Friendship" },
+      "description": "Facebook-style friend requests and active bidirectional friendships."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ModerationReport" },
+      "description": "Moderation reports for admin review."
+    },
+    "/notifications/{uid}/items/{notifId}": {
+      "schema": { "$ref": "#/entities/PlayerNotification" },
+      "description": "Per-player notifications and tournament alerts."
+    },
+    "/system_counters/{counterId}": {
+      "schema": { "$ref": "#/entities/SystemCounter" },
+      "description": "Atomic sequential counters for unique player codes."
+    },
+    "/game_matches/{matchId}": {
+      "schema": { "$ref": "#/entities/GameMatch" },
+      "description": "Live multiplayer party game matches."
+    },
+    "/game_matches/{matchId}/strokes/{strokeId}": {
+      "schema": { "$ref": "#/entities/MatchStroke" },
+      "description": "Real-time canvas strokes for Draw & Guess matches."
+    },
+    "/game_matches/{matchId}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/MatchEvent" },
+      "description": "Real-time guesses and match events."
+    },
+    "/game_matches/{matchId}/secrets/{uid}": {
+      "schema": { "$ref": "#/entities/MatchSecret" },
+      "description": "Owner-isolated secret words for Who's the Spy matches."
+    },
+    "/admin_account_vault/{uid}": {
+      "schema": { "$ref": "#/entities/AdminAccountVaultEntry" },
+      "description": "Admin-only credential vault holding login addresses, PBKDF2 password hashes, and AES-GCM encrypted credential envelopes for ranked profiles."
+    },
+    "/players/{uid}/gift_wall/{giftId}": {
+      "schema": { "$ref": "#/entities/GiftWallEntry" },
+      "description": "Per-gift lit status, star tier (1-3), and top sender metadata on a player's Gift Wall."
+    },
+    "/gift_records/{recordId}": {
+      "schema": { "$ref": "#/entities/GiftRecord" },
+      "description": "Persistent gift ledger supporting public Recent Gifts and private gifts isolated to sender/recipient."
+    },
+    "/guards/{guardId}": {
+      "schema": { "$ref": "#/entities/GuardLink" },
+      "description": "Guard points links between supporters and friends (1000 Guard unlocks BFF)."
+    },
+    "/bff_bonds/{bondId}": {
+      "schema": { "$ref": "#/entities/BffBond" },
+      "description": "Multi-slot BFF pairings unlocked via 4000 Gold Voice Room Auction or 1000 Guard."
+    },
+    "/system_config/{configId}": {
+      "schema": { "$ref": "#/entities/RgsSystemConfig" },
+      "description": "Global platform configuration controlled by RGS Admin."
+    },
+    "/auth_lookup/{lookupKey}": {
+      "schema": { "$ref": "#/entities/AuthLookupRecord" },
+      "description": "Login identifier resolution and PBKDF2 security-answer recovery records."
+    },
+    "/promo_slides/{slideId}": {
+      "schema": { "$ref": "#/entities/HomePromoSlide" },
+      "description": "7-slot Home Page promo popup slider banners uploaded by Admin."
+    },
+    "/support_inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/SupportInquiry" },
+      "description": "Contact Us inquiries submitted to Admin."
+    },
+    "/players/{uid}/device_sessions/{deviceId}": {
+      "schema": { "$ref": "#/entities/DeviceSession" },
+      "description": "Per-player Steam-style connected device sessions and cross-device cloud save checkpoints."
+    },
+    "/rivalries/{rivalryId}": {
+      "schema": { "$ref": "#/entities/Rivalry" },
+      "description": "Bidirectional enemy/rivalry pairings, H2H duel scoreboards, and block controls."
+    },
+    "/rooms/{roomId}/rtc_signals/{signalId}": {
+      "schema": { "$ref": "#/entities/RtcSignal" },
+      "description": "Peer-to-peer WebRTC voice signaling envelopes inside a live 3D Voice Room."
+    }
+  }
+}
