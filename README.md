@@ -1,27 +1,44 @@
-# RAINAKSH GAMING SYSTEM (RGS) — Social Gaming, Typing Arena & Reward Hub (Web + Mobile PWA)
+# RAINAKSH GAMING SYSTEM (RGS) — Social Gaming, Typing Rainaksh & Reward Hub
 
-**RAINAKSH GAMING SYSTEM (RGS)** is a responsive React + TypeScript + Firebase Progressive Web App combining party voice rooms, customizable 3D avatars, multiplayer casual games, a bilingual (English & Hindi) gamified Typing Arena, a 16-platform Social Link Hub, daily missions, and a free in-app reward economy.
+**RAINAKSH GAMING SYSTEM (RGS)** is a responsive React + TypeScript + Firebase Progressive Web App featuring 3D/4D party voice rooms, multiplayer party games, bilingual English & Hindi Typing Rainaksh, customizable 3D avatars, a Social Link Hub, Admin Analytics + Google Sheets sync, and a 7-slide home showcase.
 
-## Core Modules
+---
 
-- **Social Profile & Link Hub:** Public Linktree-style profile supporting 16 sanitized social platforms (`https://` / `http://`), shareable Typing & Party Identity Card, Gift Wall, BFF Pairing, and Guard rankings.
-- **Typing Arena (`EN` & `हिंदी`):** Guided touch-typing lessons, Live Nitro Typing Race (single-player bots + Firebase co-op rooms), and falling-word Meteor Boss Defense.
-- **Party Games & Voice Rooms:** Who's the Spy, Space Werewolf, Draw & Guess, 3D Spatial Ring Toss, Mic Grab, Bingo, Ludo, Oh My Card, Hide & Seek, and Word Chain & Rapid Trivia.
-- **Daily Missions & Free Reward Economy:** Daily, Growth, and Family tasks, 7-day login streak, Profile Themes, Chat Badges, Avatar Frames, and Weekly Giveaway Tickets using strictly free in-app Gold Coins, Blue/Orange Coins, and Rare Shards.
-- **Mobile & Desktop PWA:** Responsive bottom-dock shell with safe-area support, offline fallback caching via `vite-plugin-pwa`, Web App Manifest, and install prompts.
+## Automatic Live Deployment on GitHub Pages (Push & Live)
 
-## Local Setup & GitHub Deployment
+This repository is pre-configured so pushing to `main` (or `master`) goes live cleanly on GitHub Pages:
+
+### Option 1: GitHub Actions (Recommended — Automatic on Every `git push`)
+1. Push this repository to GitHub (`main` or `master` branch).
+2. Open your repository on GitHub: **Settings → Pages → Build and deployment**.
+3. Under **Source**, choose **GitHub Actions**.
+4. Every time you push to `main` or `master`, `.github/workflows/deploy.yml` automatically runs `npm run lint` + `npm run build:pages`, creates `404.html` and `.nojekyll`, and publishes your live website.
+
+### Option 2: Deploy from `/docs` Folder (`Branch: main -> /docs`)
+1. Run `npm run build:docs` before committing (a compiled `docs/` bundle is already included).
+2. In GitHub **Settings → Pages → Build and deployment**, set **Source** to **Deploy from a branch**, select **`main`** and folder **`/docs`**, and save.
+
+> **Important for Google Sign-In on Live Site:**  
+> In **Firebase Console → Authentication → Settings → Authorized domains**, add `<your-github-username>.github.io` (and any custom domain) so Google Login works on your live GitHub Pages URL.
+
+---
+
+## Repository Structure
+
+- `.github/workflows/deploy.yml` — Automatic build & deploy to GitHub Pages on push
+- `.github/workflows/ci.yml` — Pull Request TypeScript & Vite build verification
+- `.github/ISSUE_TEMPLATE/` & `.github/pull_request_template.md` — GitHub templates
+- `docs/` — Pre-built static bundle for `/docs` GitHub Pages hosting
+- `public/.nojekyll` — Disables Jekyll processing so all Vite assets serve cleanly
+- `src/` — React + TypeScript application source
+
+## Local Development & Scripts
 
 ```bash
-npm install
-npm run dev
+npm install --legacy-peer-deps
+npm run dev          # Start local dev server on port 3000
+npm run lint         # Run TypeScript type check
+npm run build        # Build dist/
+npm run build:pages  # Build dist/ + 404.html SPA fallback
+npm run build:docs   # Build docs/ + .nojekyll + 404.html for /docs Pages mode
 ```
-
-### Build & Type Check
-
-```bash
-npm run lint
-npm run build
-```
-
-Deploy `firestore.rules` to your Firebase project before hosting the `dist/` bundle on Vercel, Netlify, Firebase Hosting, or GitHub Pages.

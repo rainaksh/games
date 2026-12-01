@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { doc, getDocFromServer, serverTimestamp, Timestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase/firebaseClient';
+import { getAppBaseUrl } from '../utils/appUrl';
 
 export const RGS_TIMEZONE = 'Asia/Kolkata';
 export const RGS_UTC_OFFSET_MS = 5.5 * 60 * 60 * 1000; // GMT+5:30 (IST), 12:00 AM daily reset
@@ -243,7 +244,7 @@ async function fetchFromSameOriginDateHeader(): Promise<number> {
     throw new Error('No window origin');
   }
   const t0 = getPerfNow();
-  const res = await fetchWithTimeout(`${window.location.origin}/?rgs_ts=${Date.now()}`, {
+  const res = await fetchWithTimeout(`${getAppBaseUrl()}?rgs_ts=${Date.now()}`, {
     method: 'HEAD',
   });
   const dateHeader = res.headers.get('date');

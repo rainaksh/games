@@ -1,0 +1,6 @@
+{
+  "name": "ESP GAMING ROOM",
+  "description": "ESP GAMING ROOM - MobiKwik Premium Theme, ESP PLAY Voice Rooms, Coins Games, 3D Service Cards & Instant UPI Payouts",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

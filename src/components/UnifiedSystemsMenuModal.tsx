@@ -3,12 +3,13 @@ import {
   Award,
   CalendarCheck,
   Check,
-  Compass,
   Copy,
   Gamepad2,
   HardDrive,
+  Home,
   Keyboard,
   MapPin,
+  Megaphone,
   Mic,
   Palette,
   ShieldCheck,
@@ -19,13 +20,14 @@ import {
 } from 'lucide-react';
 import { PartyGameType, PlayerProfile } from '../types/ioisplay';
 import { RGSBrandLogo } from './RGSBrandLogo';
+import { getAppBaseUrl } from '../utils/appUrl';
 import { copyToClipboard } from '../utils/clipboard';
 import { audioFx } from '../utils/audioFx';
 
 export type MenuDestination =
   | { kind: 'tab'; tab: 'games' | 'lobby' | 'social' | 'moments' | 'store' | 'map' | 'ranks' | 'tasks' | 'profile' | 'analytics' }
   | { kind: 'game'; game: Exclude<PartyGameType, 'NONE'> }
-  | { kind: 'modal'; modal: 'checkin' | 'wallpaper' | 'workspace' | 'upgrade' };
+  | { kind: 'modal'; modal: 'checkin' | 'wallpaper' | 'workspace' | 'upgrade' | 'roar' | 'legal' };
 
 interface UnifiedSystemsMenuModalProps {
   open: boolean;
@@ -48,8 +50,8 @@ export const UnifiedSystemsMenuModal: React.FC<UnifiedSystemsMenuModalProps> = (
 
   const inviteUrl =
     typeof window !== 'undefined'
-      ? `${window.location.origin}/?ref=${player.playerCode}`
-      : `/?ref=${player.playerCode}`;
+      ? `${getAppBaseUrl()}?ref=${player.playerCode}`
+      : `?ref=${player.playerCode}`;
 
   const handleCopy = async (kind: 'code' | 'link', val: string) => {
     const ok = await copyToClipboard(val);
@@ -71,95 +73,103 @@ export const UnifiedSystemsMenuModal: React.FC<UnifiedSystemsMenuModalProps> = (
     {
       id: 'typing',
       title: 'EN / Hindi Typing Rainaksh',
-      subtitle: 'Lessons, Speed Races & Boss Fights',
+      subtitle: 'Lessons, Speed Races & Bosses',
       icon: Keyboard,
       accent: 'text-indigo-500 bg-indigo-500/15',
       dest: { kind: 'game', game: 'TYPING_ARENA' },
     },
     {
       id: 'games',
-      title: '12+ Party Mini-Games',
-      subtitle: 'Who is the Spy, Ludo, Werewolf & Bingo',
+      title: '12+ Party Games',
+      subtitle: 'Spy, Ludo, Werewolf & Bingo',
       icon: Gamepad2,
       accent: 'text-amber-500 bg-amber-500/15',
       dest: { kind: 'tab', tab: 'games' },
     },
     {
       id: 'voice',
-      title: '8-Seat Voice Rooms',
-      subtitle: 'Live party stages, Mic Grab & Gifts',
+      title: 'Voice Rooms',
+      subtitle: '8-Seat Stages & Gifts',
       icon: Mic,
       accent: 'text-cyan-500 bg-cyan-500/15',
       dest: { kind: 'tab', tab: 'lobby' },
     },
     {
       id: 'weekly',
-      title: 'Weekly Rewards & 12 AM Reset',
-      subtitle: '7-Day Streak, Coins & Rare Shards',
+      title: 'Weekly Check-In Rewards',
+      subtitle: 'Daily streak & Shards',
       icon: CalendarCheck,
       accent: 'text-orange-500 bg-orange-500/15',
       dest: { kind: 'modal', modal: 'checkin' },
     },
     {
       id: 'avatar_store',
-      title: '3D Avatar & Room Studio',
-      subtitle: 'Craft frames, mounts & 3D decor',
+      title: '3D Avatar & Store',
+      subtitle: 'Frames, mounts & 3D decor',
       icon: Sparkles,
       accent: 'text-purple-500 bg-purple-500/15',
       dest: { kind: 'tab', tab: 'store' },
     },
     {
       id: 'wallpaper',
-      title: 'Live Wallpaper Customizer',
-      subtitle: 'Aurora, Cyber Grid & custom photo',
+      title: 'Live Wallpaper',
+      subtitle: 'Custom background & themes',
       icon: Palette,
       accent: 'text-sky-500 bg-sky-500/15',
       dest: { kind: 'modal', modal: 'wallpaper' },
     },
     {
       id: 'ranks_tasks',
-      title: 'Leaderboards & Daily Quests',
-      subtitle: 'Global rankings, chests & EXP',
+      title: 'Rankings & Quests',
+      subtitle: 'Leaderboards & tasks',
       icon: Award,
       accent: 'text-emerald-500 bg-emerald-500/15',
       dest: { kind: 'tab', tab: 'ranks' },
     },
     {
       id: 'social',
-      title: 'Chats, DMs & Guilds',
-      subtitle: 'Direct messages, BFFs & Families',
+      title: 'Chats & Friends',
+      subtitle: 'DMs, BFFs & Guilds',
       icon: Users,
       accent: 'text-pink-500 bg-pink-500/15',
       dest: { kind: 'tab', tab: 'social' },
     },
     {
-      id: 'moments',
-      title: 'Moments & Status Feed',
-      subtitle: 'Posts, stories & community highlights',
-      icon: Compass,
-      accent: 'text-rose-500 bg-rose-500/15',
-      dest: { kind: 'tab', tab: 'moments' },
+      id: 'roar',
+      title: 'World Roar',
+      subtitle: 'Broadcast global invite',
+      icon: Megaphone,
+      accent: 'text-indigo-500 bg-indigo-500/15',
+      dest: { kind: 'modal', modal: 'roar' },
     },
     {
       id: 'map',
-      title: 'Live Rainaksh Hangout Map',
-      subtitle: 'Explore venues, cafes & squad spots',
+      title: 'Hangout Map',
+      subtitle: 'Venues & squad spots',
       icon: MapPin,
       accent: 'text-teal-500 bg-teal-500/15',
       dest: { kind: 'tab', tab: 'map' },
     },
     {
       id: 'workspace',
-      title: 'Google Drive & Docs Sync',
-      subtitle: 'Save notes & sheets to Workspace',
+      title: 'Google Drive & Docs',
+      subtitle: 'Backup & sync workspace',
       icon: HardDrive,
       accent: 'text-emerald-600 bg-emerald-500/15',
       dest: { kind: 'modal', modal: 'workspace' },
     },
     {
+      id: 'legal',
+      title: 'About, Support & Legal',
+      subtitle: 'Plans, Contact, FAQ & Terms',
+      icon: Home,
+      accent: 'text-slate-600 bg-slate-500/15',
+      dest: { kind: 'modal', modal: 'legal' },
+    },
+    {
       id: 'profile_admin',
-      title: isAdmin ? 'Admin Control & Analytics' : 'My Profile & RGS Pass',
-      subtitle: isAdmin ? 'Manage users, approvals & config' : 'Bio, streak tracker & upgrade plans',
+      title: isAdmin ? 'Admin Control Panel' : 'My Profile',
+      subtitle: isAdmin ? 'Manage users & config' : 'Profile, sessions & plan',
       icon: isAdmin ? ShieldCheck : UserCheck,
       accent: 'text-amber-600 bg-amber-500/15',
       dest: { kind: 'tab', tab: isAdmin ? 'analytics' : 'profile' },
@@ -171,21 +181,21 @@ export const UnifiedSystemsMenuModal: React.FC<UnifiedSystemsMenuModalProps> = (
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto"
       role="dialog"
       aria-modal="true"
-      aria-label="RAINAKSH Unified Systems Menu"
+      aria-label="RAINAKSH Menu"
     >
       <div className="w-full max-w-3xl rounded-3xl border border-cyan-500/35 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden my-auto max-h-[90vh] flex flex-col">
         {/* Top Banner */}
-        <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-950 via-[#101c3a] to-[#0b202f] text-white flex items-center justify-between gap-3">
+        <div className="p-4 sm:p-5 bg-slate-950 text-white flex items-center justify-between gap-3">
           <RGSBrandLogo
             variant="banner"
             darkSurface
-            subtitle="Unified Platform Menu · All Games, Voice, Typing & Controls"
+            subtitle="All Rainaksh Systems"
           />
           <button
             type="button"
             onClick={onClose}
             className="min-h-[40px] min-w-[40px] rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors shrink-0"
-            aria-label="Close Systems Menu"
+            aria-label="Close Menu"
           >
             <X className="w-4 h-4" />
           </button>

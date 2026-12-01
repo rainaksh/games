@@ -1,0 +1,669 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated ESP member profile with referral tracking, wallet, and cloud sync",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 24 },
+        "email": { "type": "string", "format": "email", "maxLength": 150 },
+        "fullAddress": { "type": "string", "maxLength": 300 },
+        "paymentAddress": { "type": "string", "maxLength": 120 },
+        "payoutUpiId": { "type": "string", "maxLength": 120 },
+        "sponsorId": { "type": "string", "maxLength": 64 },
+        "sponsorName": { "type": "string", "maxLength": 120 },
+        "chosenServiceCode": { "type": "string", "maxLength": 24 },
+        "chosenServiceName": { "type": "string", "maxLength": 120 },
+        "joiningFee": { "type": "number" },
+        "joiningDate": { "type": "string", "maxLength": 32 },
+        "paymentUtr": { "type": "string", "maxLength": 64 },
+        "paymentScreenshot": { "type": "string", "maxLength": 250000 },
+        "status": { "type": "string", "enum": ["pending", "active", "rejected"] },
+        "accountType": { "type": "string", "enum": ["business", "gamer"] },
+        "balance": { "type": "number" },
+        "totalEarnings": { "type": "number" },
+        "referralEarnings": { "type": "number" },
+        "totalWithdrawn": { "type": "number" },
+        "coins": { "type": "number" },
+        "charms": { "type": "number" },
+        "gameLevel": { "type": "number" },
+        "gameXp": { "type": "number" },
+        "vipTier": { "type": "string", "enum": ["none", "silver", "gold", "diamond"] },
+        "unlockedFrames": { "type": "array" },
+        "frameType": { "type": "string", "maxLength": 64 },
+        "tasksCompletedCount": { "type": "number" },
+        "totalGamesPlayed": { "type": "number" },
+        "totalGamesWon": { "type": "number" },
+        "unlockedRooms": { "type": "array" },
+        "roomTheme": { "type": "string", "maxLength": 64 },
+        "clanName": { "type": "string", "maxLength": 100 },
+        "username": { "type": "string", "maxLength": 24 },
+        "avatar": { "type": "string", "maxLength": 500 },
+        "coverPhoto": { "type": "string", "maxLength": 500 },
+        "bio": { "type": "string", "maxLength": 240 },
+        "gender": { "type": "string", "maxLength": 24 },
+        "location": { "type": "string", "maxLength": 100 },
+        "friendsList": { "type": "array" },
+        "gamingId": { "type": "string", "maxLength": 64 },
+        "personalRoomId": { "type": "string", "maxLength": 24 },
+        "roomAddress": { "type": "string", "maxLength": 24 },
+        "todayActiveness": { "type": "number" },
+        "loginStreak": { "type": "number" },
+        "claimedDays": { "type": "array" },
+        "lastDailyCheckInDate": { "type": "string", "maxLength": 32 },
+        "workspaceState": { "type": "object" },
+        "registeredFromHost": { "type": "string", "maxLength": 128 },
+        "swiAppLink": { "type": "string", "maxLength": 500 },
+        "swiAppNote": { "type": "string", "maxLength": 500 },
+        "isVipRoom": { "type": "boolean" },
+        "vipRoomLabel": { "type": "string", "maxLength": 64 },
+        "vipTitle": { "type": "string", "maxLength": 64 },
+        "promoEarnings": { "type": "number" },
+        "verifiedAt": { "type": "string", "maxLength": 64 },
+        "password": { "type": "string", "maxLength": 128 },
+        "role": { "type": "string", "enum": ["member", "admin"] },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["userId", "authUid", "fullName", "phone", "email", "status", "role", "createdAt"]
+    },
+    "CloudRegistration": {
+      "title": "CloudRegistration",
+      "description": "Cross-origin registration intake record bridging static hosts (playesp.github.io) to Admin Panel",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gamingId": { "type": "string", "maxLength": 64 },
+        "username": { "type": "string", "maxLength": 24 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 24 },
+        "email": { "type": "string", "format": "email", "maxLength": 150 },
+        "fullAddress": { "type": "string", "maxLength": 300 },
+        "paymentAddress": { "type": "string", "maxLength": 120 },
+        "payoutUpiId": { "type": "string", "maxLength": 120 },
+        "password": { "type": "string", "maxLength": 128 },
+        "sponsorId": { "type": "string", "maxLength": 64 },
+        "sponsorName": { "type": "string", "maxLength": 120 },
+        "chosenServiceCode": { "type": "string", "maxLength": 24 },
+        "chosenServiceName": { "type": "string", "maxLength": 120 },
+        "joiningFee": { "type": "number" },
+        "joiningDate": { "type": "string", "maxLength": 32 },
+        "paymentUtr": { "type": "string", "maxLength": 64 },
+        "paymentScreenshot": { "type": "string", "maxLength": 250000 },
+        "status": { "type": "string", "enum": ["pending", "active", "rejected"] },
+        "accountType": { "type": "string", "enum": ["business", "gamer"] },
+        "balance": { "type": "number" },
+        "coins": { "type": "number" },
+        "charms": { "type": "number" },
+        "gameLevel": { "type": "number" },
+        "vipTier": { "type": "string", "enum": ["none", "silver", "gold", "diamond"] },
+        "frameType": { "type": "string", "maxLength": 64 },
+        "personalRoomId": { "type": "string", "maxLength": 24 },
+        "roomAddress": { "type": "string", "maxLength": 24 },
+        "registeredFromHost": { "type": "string", "maxLength": 128 },
+        "swiAppLink": { "type": "string", "maxLength": 500 },
+        "swiAppNote": { "type": "string", "maxLength": 500 },
+        "isVipRoom": { "type": "boolean" },
+        "vipRoomLabel": { "type": "string", "maxLength": 64 },
+        "vipTitle": { "type": "string", "maxLength": 64 },
+        "promoEarnings": { "type": "number" },
+        "verifiedAt": { "type": "string", "maxLength": 64 },
+        "role": { "type": "string", "enum": ["member"] },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["userId", "fullName", "phone", "email", "status", "accountType", "role", "createdAt"]
+    },
+    "IdentityLock": {
+      "title": "IdentityLock",
+      "description": "Zero-PII cryptographic lock registry preventing duplicate Phone, Email, Username, User ID, Gaming ID, or Room ID across origins",
+      "type": "object",
+      "properties": {
+        "lockKey": { "type": "string", "minLength": 10, "maxLength": 128 },
+        "lockType": { "type": "string", "enum": ["phone", "email", "username", "userId", "gamingId", "roomAddress"] },
+        "userId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "gamingId": { "type": "string", "maxLength": 64 },
+        "accountType": { "type": "string", "enum": ["business", "gamer"] },
+        "chosenServiceCode": { "type": "string", "maxLength": 24 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["lockKey", "lockType", "userId", "createdAt"]
+    },
+    "DeviceSyncVault": {
+      "title": "DeviceSyncVault",
+      "description": "Credential-keyed cross-device state snapshot enabling multi-device login and full state recovery",
+      "type": "object",
+      "properties": {
+        "vaultKey": { "type": "string", "minLength": 32, "maxLength": 128 },
+        "isPointer": { "type": "boolean" },
+        "pointerTargetKey": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "gamingId": { "type": "string", "maxLength": 64 },
+        "personalRoomId": { "type": "string", "maxLength": 24 },
+        "roomAddress": { "type": "string", "maxLength": 24 },
+        "sponsorId": { "type": "string", "maxLength": 64 },
+        "sponsorName": { "type": "string", "maxLength": 120 },
+        "username": { "type": "string", "maxLength": 24 },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "email": { "type": "string", "maxLength": 150 },
+        "fullAddress": { "type": "string", "maxLength": 300 },
+        "paymentAddress": { "type": "string", "maxLength": 120 },
+        "payoutUpiId": { "type": "string", "maxLength": 120 },
+        "chosenServiceCode": { "type": "string", "maxLength": 24 },
+        "chosenServiceName": { "type": "string", "maxLength": 120 },
+        "joiningFee": { "type": "number" },
+        "joiningDate": { "type": "string", "maxLength": 32 },
+        "paymentUtr": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["pending", "active", "rejected"] },
+        "accountType": { "type": "string", "enum": ["business", "gamer"] },
+        "role": { "type": "string", "enum": ["member", "admin"] },
+        "balance": { "type": "number" },
+        "totalEarnings": { "type": "number" },
+        "referralEarnings": { "type": "number" },
+        "totalWithdrawn": { "type": "number" },
+        "coins": { "type": "number" },
+        "charms": { "type": "number" },
+        "gameLevel": { "type": "number" },
+        "gameXp": { "type": "number" },
+        "vipTier": { "type": "string", "enum": ["none", "silver", "gold", "diamond"] },
+        "frameType": { "type": "string", "maxLength": 64 },
+        "unlockedFrames": { "type": "array" },
+        "tasksCompletedCount": { "type": "number" },
+        "totalGamesPlayed": { "type": "number" },
+        "totalGamesWon": { "type": "number" },
+        "unlockedRooms": { "type": "array" },
+        "roomTheme": { "type": "string", "maxLength": 64 },
+        "clanName": { "type": "string", "maxLength": 100 },
+        "avatar": { "type": "string", "maxLength": 500 },
+        "coverPhoto": { "type": "string", "maxLength": 500 },
+        "bio": { "type": "string", "maxLength": 240 },
+        "gender": { "type": "string", "maxLength": 24 },
+        "location": { "type": "string", "maxLength": 100 },
+        "friendsList": { "type": "array" },
+        "todayActiveness": { "type": "number" },
+        "loginStreak": { "type": "number" },
+        "claimedDays": { "type": "array" },
+        "lastDailyCheckInDate": { "type": "string", "maxLength": 32 },
+        "workspaceState": { "type": "object" },
+        "registeredFromHost": { "type": "string", "maxLength": 128 },
+        "swiAppLink": { "type": "string", "maxLength": 500 },
+        "swiAppNote": { "type": "string", "maxLength": 500 },
+        "isVipRoom": { "type": "boolean" },
+        "vipRoomLabel": { "type": "string", "maxLength": 64 },
+        "vipTitle": { "type": "string", "maxLength": 64 },
+        "promoEarnings": { "type": "number" },
+        "verifiedAt": { "type": "string", "maxLength": 64 },
+        "password": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["vaultKey", "userId", "updatedAt"]
+    },
+    "CloudPlanUpgrade": {
+      "title": "CloudPlanUpgrade",
+      "description": "Cross-origin plan upgrade & Gaming-to-Income conversion request bridged to Admin Panel",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "fromAccountType": { "type": "string", "enum": ["business", "gamer"] },
+        "upgradeType": { "type": "string", "enum": ["plan_upgrade", "gamer_to_business"] },
+        "fromServiceCode": { "type": "string", "maxLength": 24 },
+        "fromFee": { "type": "number" },
+        "targetServiceCode": { "type": "string", "maxLength": 24 },
+        "targetServiceName": { "type": "string", "maxLength": 120 },
+        "upgradeFee": { "type": "number" },
+        "paymentUtr": { "type": "string", "maxLength": 64 },
+        "paymentScreenshot": { "type": "string", "maxLength": 250000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "processedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "targetServiceCode", "upgradeFee", "status", "createdAt"]
+    },
+    "PlatformConfig": {
+      "title": "PlatformConfig",
+      "description": "Global platform configuration, home slider gallery, and active service catalog synced by Admin across all URLs",
+      "type": "object",
+      "properties": {
+        "configId": { "type": "string", "maxLength": 64 },
+        "settings": { "type": "object" },
+        "services": { "type": "array" },
+        "homeSliderPhotos": { "type": "array" },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "updatedBy": { "type": "string", "maxLength": 150 }
+      },
+      "required": ["configId", "updatedAt"]
+    },
+    "PublicSponsor": {
+      "title": "PublicSponsor",
+      "description": "Zero-PII public sponsor verification card resolvable by userId, gamingId, or username across all origins",
+      "type": "object",
+      "properties": {
+        "sponsorKey": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "sponsorId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "gamingId": { "type": "string", "maxLength": 64 },
+        "username": { "type": "string", "maxLength": 24 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "chosenServiceCode": { "type": "string", "maxLength": 24 },
+        "chosenServiceName": { "type": "string", "maxLength": 120 },
+        "vipTier": { "type": "string", "enum": ["none", "silver", "gold", "diamond"] },
+        "gameLevel": { "type": "number" },
+        "avatar": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "active", "rejected"] },
+        "isOwner": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["sponsorKey", "sponsorId", "fullName", "updatedAt"]
+    },
+    "CloudPayout": {
+      "title": "CloudPayout",
+      "description": "Cross-origin withdrawal request synchronized between member browsers and Admin Panel",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "userPhone": { "type": "string", "maxLength": 24 },
+        "amount": { "type": "number" },
+        "payoutAddress": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "requestDate": { "type": "string", "maxLength": 64 },
+        "processedDate": { "type": "string", "maxLength": 64 },
+        "transactionRef": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "userId", "amount", "payoutAddress", "status", "requestDate"]
+    },
+    "CloudCoinRecharge": {
+      "title": "CloudCoinRecharge",
+      "description": "Cross-origin coin recharge UTR submission bridged to Admin Panel",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "userPhone": { "type": "string", "maxLength": 24 },
+        "packId": { "type": "string", "maxLength": 64 },
+        "coins": { "type": "number" },
+        "bonusCoins": { "type": "number" },
+        "amount": { "type": "number" },
+        "paymentUtr": { "type": "string", "maxLength": 64 },
+        "paymentScreenshot": { "type": "string", "maxLength": 250000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "processedAt": { "type": "string", "maxLength": 64 },
+        "rejectionReason": { "type": "string", "maxLength": 240 }
+      },
+      "required": ["id", "userId", "coins", "amount", "status", "createdAt"]
+    },
+    "CloudGiftCard": {
+      "title": "CloudGiftCard",
+      "description": "Cross-origin gift card voucher redemption bridged to Admin Panel",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "userPhone": { "type": "string", "maxLength": 24 },
+        "catalogId": { "type": "string", "maxLength": 64 },
+        "brand": { "type": "string", "maxLength": 64 },
+        "title": { "type": "string", "maxLength": 120 },
+        "denomination": { "type": "number" },
+        "coinsSpent": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending_fulfillment", "fulfilled", "rejected"] },
+        "voucherCode": { "type": "string", "maxLength": 128 },
+        "voucherPin": { "type": "string", "maxLength": 64 },
+        "rejectionReason": { "type": "string", "maxLength": 200 },
+        "requestedAt": { "type": "string", "maxLength": 64 },
+        "fulfilledAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "catalogId", "userId", "coinsSpent", "status", "requestedAt"]
+    },
+    "CloudComplaint": {
+      "title": "CloudComplaint",
+      "description": "Cross-origin support complaint ticket bridged to Admin Panel",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "userPhone": { "type": "string", "maxLength": 24 },
+        "userRoll": { "type": "string", "maxLength": 64 },
+        "category": { "type": "string", "maxLength": 64 },
+        "categoryLabel": { "type": "string", "maxLength": 120 },
+        "subject": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "proofScreenshot": { "type": "string", "maxLength": 250000 },
+        "status": { "type": "string", "enum": ["open", "in_progress", "resolved", "rejected"] },
+        "adminResponse": { "type": "string", "maxLength": 1000 },
+        "adminResolvedBy": { "type": "string", "maxLength": 120 },
+        "refundCoins": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "resolvedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "category", "subject", "description", "status", "createdAt"]
+    },
+    "CloudContactMessage": {
+      "title": "CloudContactMessage",
+      "description": "Cross-origin contact inquiry bridged to Admin Panel",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 150 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "telegramUsername": { "type": "string", "maxLength": 64 },
+        "subject": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["unread", "read", "replied"] },
+        "adminReply": { "type": "string", "maxLength": 1000 }
+      },
+      "required": ["id", "name", "subject", "message", "status", "createdAt"]
+    },
+    "CloudReferral": {
+      "title": "CloudReferral",
+      "description": "Cross-origin downline referral record synchronized with Admin Panel",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "sponsorUserId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "downlineUserId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "downlineName": { "type": "string", "maxLength": 120 },
+        "downlinePhone": { "type": "string", "maxLength": 24 },
+        "serviceCode": { "type": "string", "maxLength": 24 },
+        "joiningFee": { "type": "number" },
+        "commissionAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["credited", "pending", "rejected"] },
+        "date": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "sponsorUserId", "downlineUserId", "commissionAmount", "status", "date"]
+    },
+    "PublicUserProfile": {
+      "title": "PublicUserProfile",
+      "description": "Public non-PII gaming/leaderboard card for ESP members",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "username": { "type": "string", "maxLength": 24 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "avatar": { "type": "string", "maxLength": 500 },
+        "coverPhoto": { "type": "string", "maxLength": 500 },
+        "bio": { "type": "string", "maxLength": 240 },
+        "gender": { "type": "string", "maxLength": 24 },
+        "location": { "type": "string", "maxLength": 100 },
+        "frameType": { "type": "string", "maxLength": 64 },
+        "vipTier": { "type": "string", "enum": ["none", "silver", "gold", "diamond"] },
+        "gameLevel": { "type": "number" },
+        "gameXp": { "type": "number" },
+        "charms": { "type": "number" },
+        "coins": { "type": "number" },
+        "clanName": { "type": "string", "maxLength": 100 },
+        "personalRoomId": { "type": "string", "maxLength": 24 },
+        "roomAddress": { "type": "string", "maxLength": 24 },
+        "friendsCount": { "type": "number" },
+        "isPublic": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["userId", "authUid", "fullName", "isPublic"]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Records downline members linked to a sponsor",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "sponsorUserId": { "type": "string", "maxLength": 64 },
+        "downlineUserId": { "type": "string", "maxLength": 64 },
+        "downlineName": { "type": "string", "maxLength": 120 },
+        "serviceCode": { "type": "string", "maxLength": 24 },
+        "joiningFee": { "type": "number" },
+        "commissionAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["credited", "pending", "rejected"] },
+        "authUid": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "sponsorUserId", "downlineUserId", "commissionAmount", "status", "authUid"]
+    },
+    "PayoutRequest": {
+      "title": "PayoutRequest",
+      "description": "Member withdrawal request with escrow status",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 64 },
+        "authUid": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "amount": { "type": "number" },
+        "payoutAddress": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "requestDate": { "type": "string", "maxLength": 64 },
+        "transactionRef": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "userId", "authUid", "amount", "payoutAddress", "status", "requestDate"]
+    },
+    "GiftCardRedemption": {
+      "title": "GiftCardRedemption",
+      "description": "Gift card redemption queued for genuine Admin voucher issuance",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "catalogId": { "type": "string", "maxLength": 64 },
+        "brand": { "type": "string", "maxLength": 64 },
+        "title": { "type": "string", "maxLength": 120 },
+        "denomination": { "type": "number" },
+        "coinsSpent": { "type": "number" },
+        "userId": { "type": "string", "maxLength": 64 },
+        "authUid": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["pending_fulfillment", "fulfilled", "rejected"] },
+        "voucherCode": { "type": "string", "maxLength": 128 },
+        "voucherPin": { "type": "string", "maxLength": 64 },
+        "rejectionReason": { "type": "string", "maxLength": 200 },
+        "requestedAt": { "type": "string", "maxLength": 64 },
+        "fulfilledAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "catalogId", "userId", "authUid", "coinsSpent", "status", "requestedAt"]
+    },
+    "UserComplaint": {
+      "title": "UserComplaint",
+      "description": "User grievance ticket and admin resolution",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 64 },
+        "authUid": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 64 },
+        "subject": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["open", "in_progress", "resolved", "rejected"] },
+        "adminResponse": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "authUid", "category", "subject", "description", "status", "createdAt"]
+    },
+    "GamePlayRecord": {
+      "title": "GamePlayRecord",
+      "description": "Gameplay wager and result audit log",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 64 },
+        "authUid": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "gameId": { "type": "string", "maxLength": 64 },
+        "gameName": { "type": "string", "maxLength": 100 },
+        "betCoins": { "type": "number" },
+        "wonCoins": { "type": "number" },
+        "netChange": { "type": "number" },
+        "result": { "type": "string", "enum": ["win", "loss", "draw"] },
+        "playedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "authUid", "gameName", "betCoins", "wonCoins", "result", "playedAt"]
+    },
+    "CoinTransactionRecord": {
+      "title": "CoinTransactionRecord",
+      "description": "Immutable ledger of every coin credit and debit",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 64 },
+        "authUid": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "type": { "type": "string", "enum": ["credit", "debit"] },
+        "category": { "type": "string", "maxLength": 64 },
+        "categoryLabel": { "type": "string", "maxLength": 120 },
+        "amount": { "type": "number" },
+        "balanceBefore": { "type": "number" },
+        "balanceAfter": { "type": "number" },
+        "description": { "type": "string", "maxLength": 400 },
+        "timestamp": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "authUid", "type", "amount", "balanceBefore", "balanceAfter", "timestamp"]
+    },
+    "OnlineActivitySession": {
+      "title": "OnlineActivitySession",
+      "description": "Online presence tracking session",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 64 },
+        "authUid": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "sessionStart": { "type": "string", "maxLength": 64 },
+        "lastHeartbeat": { "type": "string", "maxLength": 64 },
+        "durationMinutes": { "type": "number" },
+        "deviceType": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["online", "offline"] }
+      },
+      "required": ["id", "userId", "authUid", "sessionStart", "lastHeartbeat", "status"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authoritative admin role grant document",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 150 },
+        "grantedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "email"]
+    },
+    "UsernameReservation": {
+      "title": "UsernameReservation",
+      "description": "Atomic unique handle reservation ensuring no two users share the same @username",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string", "minLength": 3, "maxLength": 24, "pattern": "^[a-z0-9_.]+$" },
+        "userId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "authUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["username", "userId", "authUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Private PII & wallet records (owner or admin only)"
+    },
+    "/cloud_registrations/{regId}": {
+      "schema": "CloudRegistration",
+      "description": "Write-only cross-origin registration bridge readable strictly by Admin"
+    },
+    "/identity_locks/{lockKey}": {
+      "schema": "IdentityLock",
+      "description": "Zero-PII atomic identity uniqueness locks across all domains"
+    },
+    "/device_sync_vault/{vaultKey}": {
+      "schema": "DeviceSyncVault",
+      "description": "Credential-hashed cross-device user state snapshot (no list allowed)"
+    },
+    "/cloud_plan_upgrades/{upgradeId}": {
+      "schema": "CloudPlanUpgrade",
+      "description": "Cross-origin plan upgrade & Gaming-to-Income queue for Admin"
+    },
+    "/platform_config/{configId}": {
+      "schema": "PlatformConfig",
+      "description": "Global platform UPI, Welcome Banner, Slider Gallery & Services catalog synced by Admin"
+    },
+    "/public_sponsors/{sponsorKey}": {
+      "schema": "PublicSponsor",
+      "description": "Zero-PII public sponsor verification cards keyed by lowercase ID/username"
+    },
+    "/cloud_payouts/{payoutId}": {
+      "schema": "CloudPayout",
+      "description": "Cross-origin payout requests bridged strictly to Admin Panel"
+    },
+    "/cloud_coin_recharges/{rechargeId}": {
+      "schema": "CloudCoinRecharge",
+      "description": "Cross-origin coin recharge requests bridged strictly to Admin Panel"
+    },
+    "/cloud_gift_cards/{redemptionId}": {
+      "schema": "CloudGiftCard",
+      "description": "Cross-origin gift card redemptions bridged strictly to Admin Panel"
+    },
+    "/cloud_complaints/{complaintId}": {
+      "schema": "CloudComplaint",
+      "description": "Cross-origin complaints bridged strictly to Admin Panel"
+    },
+    "/cloud_contact_messages/{msgId}": {
+      "schema": "CloudContactMessage",
+      "description": "Cross-origin contact inquiries bridged strictly to Admin Panel"
+    },
+    "/cloud_referrals/{referralId}": {
+      "schema": "CloudReferral",
+      "description": "Cross-origin downline referral sync records for Admin Panel"
+    },
+    "/public_profiles/{userId}": {
+      "schema": "PublicUserProfile",
+      "description": "Public leaderboard/community display without PII"
+    },
+    "/usernames/{username}": {
+      "schema": "UsernameReservation",
+      "description": "Unique username handle reservations"
+    },
+    "/admins/{uid}": {
+      "schema": "AdminRecord",
+      "description": "Admin authorization registry"
+    },
+    "/referrals/{referralId}": {
+      "schema": "ReferralRecord",
+      "description": "Downline referral tracking"
+    },
+    "/payouts/{payoutId}": {
+      "schema": "PayoutRequest",
+      "description": "Withdrawal requests submitted by members"
+    },
+    "/gift_card_redemptions/{redemptionId}": {
+      "schema": "GiftCardRedemption",
+      "description": "Real gift card fulfillment requests"
+    },
+    "/complaints/{complaintId}": {
+      "schema": "UserComplaint",
+      "description": "User grievance tickets and admin resolutions"
+    },
+    "/gameplay_history/{gameId}": {
+      "schema": "GamePlayRecord",
+      "description": "Gameplay records and audit logs"
+    },
+    "/coin_transactions/{txId}": {
+      "schema": "CoinTransactionRecord",
+      "description": "Audit trail ledger for all coin changes"
+    },
+    "/activity_sessions/{sessionId}": {
+      "schema": "OnlineActivitySession",
+      "description": "User presence session tracking"
+    }
+  }
+}

@@ -23,15 +23,11 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Cloud,
-  Coins,
   Copy,
   Crown,
   Edit3,
   ExternalLink,
-  Flame,
-  Gem,
   Gift,
   Globe,
   Headphones,
@@ -92,7 +88,6 @@ import {
   RGS_PLANS_CATALOG,
   RoomGuestbookEntry,
   SOCIAL_PLATFORMS_CATALOG,
-  WEEKLY_REWARDS,
 } from '../../types/ioisplay';
 import {
   cancelOrUnfriend,
@@ -110,7 +105,6 @@ import {
 } from '../../firebase/deviceSyncService';
 import {
   buildCoreRepairPatch,
-  claimDailyCheckIn,
   getDailyCheckInStatus,
   saveAvatarAndProfileDetails,
   saveFullProfileAndContactDetails,
@@ -131,6 +125,7 @@ import {
   RGSStoriesBar,
   StatusComposerMode,
 } from '../RGSStatusAndPostStudio';
+import { getAppBaseUrl } from '../../utils/appUrl';
 import { audioFx } from '../../utils/audioFx';
 import { copyToClipboard } from '../../utils/clipboard';
 import { recordDailyActivity } from '../../utils/dailyActivityTracker';
@@ -190,8 +185,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [cloudSaveMsg, setCloudSaveMsg] = useState('');
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [showQrModal, setShowQrModal] = useState(false);
-  const [streakClaiming, setStreakClaiming] = useState(false);
-  const [streakFeedback, setStreakFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [soundBounceTick, setSoundBounceTick] = useState(0);
 
   const [usernameDraft, setUsernameDraft] = useState(player.username);
@@ -397,9 +390,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     return unsub;
   }, [openCommentsId]);
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rainaksh-rgs.app';
-  const inviteByIdLink = `${origin}/?ref=${player.playerCode}`;
-  const inviteByUsernameLink = `${origin}/?ref=${player.username}`;
+  const baseUrl = getAppBaseUrl();
+  const inviteByIdLink = `${baseUrl}?ref=${player.playerCode}`;
+  const inviteByUsernameLink = `${baseUrl}?ref=${player.username}`;
 
   const copyText = async (label: string, val: string) => {
     const copied = await copyToClipboard(val);
@@ -540,32 +533,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const liveTime = useLiveApiTime(15000);
   const checkInStatus = getDailyCheckInStatus(player, liveTime.nowMs);
   const shardBalance = player.cosmeticShards ?? 0;
-
-  const handleStreakClaim = async () => {
-    if (checkInStatus.checkedInToday || streakClaiming) return;
-    setStreakClaiming(true);
-    setStreakFeedback(null);
-    try {
-      const res = await claimDailyCheckIn(player);
-      if (res.ok && res.reward) {
-        audioFx.victory();
-        const shardMsg = res.reward.shards > 0 ? ` + ${res.reward.shards} Cosmetic Shards` : '';
-        const milestoneMsg = res.nextDay === 7 ? ' + Cobalt Pulse Frame!' : '';
-        setStreakFeedback({
-          ok: true,
-          text: `Day ${res.nextDay} claimed! +${res.reward.coins} Coins${shardMsg}${milestoneMsg}`,
-        });
-      } else {
-        audioFx.error();
-        setStreakFeedback({ ok: false, text: res.error || 'Could not claim today.' });
-      }
-    } catch {
-      audioFx.error();
-      setStreakFeedback({ ok: false, text: 'Unable to claim right now. Try again.' });
-    } finally {
-      setStreakClaiming(false);
-    }
-  };
 
   const handleToggleProfileSound = async () => {
     const next = { ...notifPrefs, sound: !notifPrefs.sound };
@@ -2269,59 +2236,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   return (
     <div className="max-w-5xl mx-auto space-y-4">
       {/* =================================================== */}
-      {/* FACEBOOK-STYLE RGS COVER + CENTERED PROFILE HEADER  */}
+      {/* CLEAN PROFILE COVER + CENTERED IDENTITY HEADER      */}
       {/* =================================================== */}
       <div className="rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
-        {/* Top Facebook Bar inside Profile Card */}
-        <div className="px-3 sm:px-5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 bg-white dark:bg-slate-900">
-          <div className="flex items-center gap-2 min-w-0">
-            <RGSBrandLogo variant="header" />
-          </div>
-
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className="text-sm font-bold text-slate-900 dark:text-white truncate max-w-[140px] sm:max-w-xs">
-              {player.displayName}
-            </span>
-            <RGSWordmark size="xs" />
-          </div>
-
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                audioFx.tap();
-                setSection('edit');
-              }}
-              aria-label="Edit profile details"
-              title="Edit profile details"
-              className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors"
-            >
-              <Edit3 className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                audioFx.tap();
-                setFbTab('friends');
-              }}
-              aria-label="Search RGS Friends"
-              title="Search RGS Friends"
-              className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors"
-            >
-              <Search className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* 1. Cover Photo Area (Custom uploaded or RGS theme banner) */}
-        <div className="px-2 sm:px-4 pt-2 sm:pt-3">
+        {/* Cover Photo Area */}
+        <div className="px-2 sm:px-3 pt-2 sm:pt-3">
           <div
-            className={`relative h-44 sm:h-56 rounded-2xl bg-gradient-to-br ${coverBannerGradient} overflow-hidden shadow-inner`}
+            className={`relative h-40 sm:h-52 rounded-2xl bg-gradient-to-br ${coverBannerGradient} overflow-hidden shadow-inner`}
           >
             {player.avatarConfig?.coverPhotoDataUrl ? (
               <img
                 src={player.avatarConfig.coverPhotoDataUrl}
-                alt={`${player.displayName} RGS Cover`}
+                alt={`${player.displayName} Cover`}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover object-center"
               />
@@ -2335,18 +2261,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 />
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_25%,rgba(255,255,255,0.16),transparent_55%)]" />
                 <div className="absolute right-6 sm:right-10 top-1/2 -translate-y-1/2 opacity-20 pointer-events-none">
-                  <RGSEmblem size={156} />
+                  <RGSEmblem size={140} />
                 </div>
               </>
             )}
 
-            {/* Measured Scrim & Top-Left RGS Cover Badge */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/20 pointer-events-none" />
-            <div className="absolute top-3 left-3 z-10 flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-lg bg-black/45 backdrop-blur-md text-white text-[11px] font-bold border border-white/15">
-                RAINAKSH GAMING SYSTEM (RGS)
-              </span>
-            </div>
+            {/* Subtle Scrim */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/15 pointer-events-none" />
 
             {/* Top-Right QR Quick Card */}
             <button
@@ -2425,15 +2346,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
             {/* Name + Verified + RGS + Bio */}
             <div className="space-y-1.5 max-w-xl">
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <h1 className="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900 dark:text-white">
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
+                <h1 className="text-2xl sm:text-[26px] font-extrabold tracking-tight text-slate-900 dark:text-white">
                   {player.displayName}
                 </h1>
                 <CheckCircle2
-                  className="w-5 h-5 text-[#1877F2] shrink-0"
-                  aria-label="Verified RGS Member"
+                  className="w-4 h-4 text-[#1877F2] shrink-0"
+                  aria-label="Verified Member"
                 />
-                <RGSWordmark size="xs" />
                 {activeChatBadgeObj && (
                   <span className="text-xs font-semibold text-cyan-600 dark:text-cyan-400">
                     {activeChatBadgeObj.emoji} {activeChatBadgeObj.name.replace(' Chat Badge', '')}
@@ -2511,9 +2431,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
           </div>
 
-          {/* 3. Facebook Pill-Style Horizontal Navigation Tab Bar (3D Active Pop) */}
+          {/* Horizontal Navigation Tab Bar */}
           <nav
-            aria-label="RGS Profile sections"
+            aria-label="Profile sections"
             className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2 overflow-x-auto no-scrollbar py-1"
           >
             {(
@@ -2526,7 +2446,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   count: acceptedFriends.length || friendsList.length,
                 },
                 { id: 'photos' as const, label: 'Photos & 3D' },
-                { id: 'hub' as const, label: 'RGS Menu' },
+                { id: 'hub' as const, label: 'Menu' },
               ] as const
             ).map((tab) => {
               const active = fbTab === tab.id;
@@ -2538,10 +2458,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     audioFx.tap();
                     setFbTab(tab.id);
                   }}
-                  className={`rgs-btn-3d px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 min-h-[40px] ${
+                  className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 min-h-[38px] transition-colors ${
                     active
-                      ? 'rgs-btn-3d-active bg-[#1877F2] text-white'
-                      : 'text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-[#1877F2] text-white'
+                      : 'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   <span>{tab.label}</span>
@@ -2556,162 +2476,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </nav>
         </div>
       </div>
-
-      {/* =================================================== */}
-      {/* VISUAL 7-DAY LOGIN STREAK TRACKER ON 'ME' TAB       */}
-      {/* =================================================== */}
-      <section
-        aria-label="Daily Login Streak Tracker"
-        className="rounded-2xl sm:rounded-3xl border border-amber-500/35 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm space-y-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-slate-950 flex items-center justify-center shadow-sm shrink-0">
-              <Flame className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-                  Daily Login Streak
-                </h2>
-                <span className="font-mono-num text-xs font-bold text-amber-600 dark:text-amber-400 tabular-nums">
-                  {checkInStatus.effectiveStreak}/7 Days
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                <span className="inline-flex items-center gap-1 tabular-nums">
-                  <Clock className="w-3 h-3 text-orange-500 shrink-0" />
-                  Resets 12:00 AM IST ({liveTime.countdownFormatted})
-                </span>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1 text-purple-600 dark:text-purple-400 font-semibold tabular-nums">
-                  <Gem className="w-3 h-3 shrink-0" />
-                  {shardBalance.toLocaleString()} Shards Owned
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {!checkInStatus.checkedInToday ? (
-              <button
-                type="button"
-                disabled={streakClaiming}
-                onClick={handleStreakClaim}
-                className="rgs-btn-3d rgs-btn-3d-active min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 text-xs font-extrabold whitespace-nowrap disabled:opacity-60"
-              >
-                {streakClaiming ? 'Claiming...' : `Claim Day ${checkInStatus.nextDay}`}
-              </button>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>Checked In Today</span>
-              </span>
-            )}
-            {onOpenCheckIn && (
-              <button
-                type="button"
-                onClick={() => {
-                  audioFx.tap();
-                  onOpenCheckIn();
-                }}
-                className="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-amber-500 text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap transition-colors"
-              >
-                Details
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Connected Streak Progress Bar */}
-        <div className="space-y-2.5">
-          <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-amber-400 to-purple-500 transition-all duration-500"
-              style={{ width: `${Math.min(100, Math.round((checkInStatus.effectiveStreak / 7) * 100))}%` }}
-            />
-          </div>
-
-          <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
-            {WEEKLY_REWARDS.map((reward) => {
-              const claimed = reward.day <= checkInStatus.effectiveStreak;
-              const isTodayTarget = !checkInStatus.checkedInToday && reward.day === checkInStatus.nextDay;
-              const isMilestone = reward.day === 7;
-              return (
-                <div
-                  key={reward.day}
-                  className={`relative rounded-xl border p-2 text-center transition-all flex flex-col items-center justify-between gap-1 ${
-                    claimed
-                      ? 'border-emerald-500/45 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                      : isTodayTarget
-                        ? 'border-amber-500 bg-amber-500/15 ring-1 ring-amber-400/60 text-slate-900 dark:text-white'
-                        : isMilestone
-                          ? 'border-purple-500/40 bg-purple-500/10 text-slate-800 dark:text-slate-100'
-                          : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300'
-                  }`}
-                >
-                  <div className="text-[10px] font-bold uppercase tracking-tight">
-                    D{reward.day}
-                  </div>
-                  <div className="my-0.5">
-                    {claimed ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-500 mx-auto" />
-                    ) : isMilestone ? (
-                      <Gem className="w-4 h-4 text-purple-500 mx-auto" />
-                    ) : (
-                      <Coins className="w-4 h-4 text-amber-500 mx-auto" />
-                    )}
-                  </div>
-                  <div className="text-[10px] font-mono-num font-bold leading-tight">
-                    +{reward.coins}c
-                  </div>
-                  {reward.shards > 0 && (
-                    <div
-                      className={`text-[9px] font-extrabold leading-tight ${
-                        isMilestone ? 'text-purple-600 dark:text-purple-300' : 'text-cyan-600 dark:text-cyan-400'
-                      }`}
-                    >
-                      +{reward.shards} Shards
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Day 7 Cosmetic Shards Milestone Highlight & Feedback */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1 border-t border-slate-100 dark:border-slate-800">
-          <span className="inline-flex items-center gap-1.5 text-purple-600 dark:text-purple-300 font-semibold">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-            <span>
-              Day 7 Milestone Bonus: <strong>+5 Cosmetic Shards</strong> &amp; Cobalt Pulse Frame
-            </span>
-          </span>
-          {checkInStatus.effectiveStreak >= 7 ? (
-            <span className="text-emerald-600 dark:text-emerald-400 font-bold">
-              7-Day Milestone Reached!
-            </span>
-          ) : (
-            <span className="text-slate-500 dark:text-slate-400 tabular-nums">
-              {7 - checkInStatus.effectiveStreak} day{7 - checkInStatus.effectiveStreak === 1 ? '' : 's'} to Day 7 bonus
-            </span>
-          )}
-        </div>
-
-        {streakFeedback && (
-          <div
-            role="status"
-            className={`px-3 py-2 rounded-xl text-xs font-semibold border ${
-              streakFeedback.ok
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
-                : 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400'
-            }`}
-          >
-            {streakFeedback.text}
-          </div>
-        )}
-      </section>
 
       {/* =================================================== */}
       {/* TAB 1: STORIES BAR + 2-COLUMN TIMELINE              */}
@@ -2788,13 +2552,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <li className="flex items-center gap-2.5">
                   <Home className="w-4 h-4 text-slate-400 shrink-0" />
                   <span className="tabular-nums">
-                    Host of Voice Room <strong className="font-semibold text-slate-900 dark:text-white">#{player.roomId}</strong>
-                  </span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <Globe className="w-4 h-4 text-slate-400 shrink-0" />
-                  <span>
-                    Member of <strong className="font-semibold text-slate-900 dark:text-white">RAINAKSH GAMING SYSTEM (RGS)</strong>
+                    Voice Room <strong className="font-semibold text-slate-900 dark:text-white">#{player.roomId}</strong>
                   </span>
                 </li>
                 {player.relationshipTag !== 'NONE' && player.relationshipPartnerName && (
@@ -2906,16 +2664,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
 
               {configuredSocialLinks.length === 0 ? (
-                <div className="p-3.5 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 text-center space-y-2">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Add YouTube, Instagram, Discord, WhatsApp, X &amp; more to your public RGS card.
-                  </p>
+                <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                  <span>No social links added yet.</span>
                   <button
                     type="button"
                     onClick={() => setSection('edit')}
-                    className="px-3.5 py-2 rounded-lg bg-[#1877F2] text-white text-xs font-semibold hover:bg-[#166FE5]"
+                    className="font-semibold text-[#1877F2] hover:underline"
                   >
-                    Connect Platforms (+120c Quest)
+                    Add Links
                   </button>
                 </div>
               ) : (
@@ -3198,7 +2954,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                               {post.authorName}
                             </span>
                             <CheckCircle2 className="w-3.5 h-3.5 text-[#1877F2] shrink-0" />
-                            <RGSWordmark size="xs" framed={false} />
                           </div>
                           <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                             <span>{formatMomentTime(post.createdAt as { seconds?: number })}</span>
@@ -3558,7 +3313,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <div className="flex items-center gap-2">
                 <Keyboard className="w-4 h-4 text-cyan-400" />
                 <h3 className="text-sm font-extrabold">Typing &amp; Party Identity Card</h3>
-                <RGSWordmark size="xs" />
               </div>
               <button
                 type="button"

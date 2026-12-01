@@ -1,13 +1,15 @@
 {
-  "name": "xrblocks-example",
+  "name": "rainaksh-gaming-system",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
+    "build:pages": "vite build && cp dist/index.html dist/404.html",
+    "build:docs": "vite build --outDir docs && touch docs/.nojekyll && cp docs/index.html docs/404.html",
     "preview": "vite preview",
-    "clean": "rm -rf dist",
+    "clean": "rm -rf dist docs",
     "lint": "tsc --noEmit"
   },
   "dependencies": {

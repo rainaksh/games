@@ -44,6 +44,7 @@ import {
   RGSStoriesBar,
   StatusComposerMode,
 } from '../RGSStatusAndPostStudio';
+import { getAppBaseUrl } from '../../utils/appUrl';
 import { audioFx } from '../../utils/audioFx';
 import { copyToClipboard } from '../../utils/clipboard';
 import { recordDailyActivity } from '../../utils/dailyActivityTracker';
@@ -427,7 +428,7 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ player, allPlayers = [
   };
 
   const handleShareMoment = async (m: MomentPost) => {
-    const shareText = `${m.authorName} (${m.authorCode}) on RAINAKSH GAMING SYSTEM (RGS): "${m.content}" — Join with ${window.location.origin}/?ref=${player.playerCode}`;
+    const shareText = `${m.authorName} (${m.authorCode}) on RAINAKSH GAMING SYSTEM (RGS): "${m.content}" — Join with ${getAppBaseUrl()}?ref=${player.playerCode}`;
     if (navigator.share) {
       try {
         await navigator.share({ title: 'RAINAKSH GAMING SYSTEM (RGS) Moment', text: shareText });

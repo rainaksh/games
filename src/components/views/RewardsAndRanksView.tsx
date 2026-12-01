@@ -36,6 +36,7 @@ import {
   WEEKLY_REWARDS,
 } from '../../types/ioisplay';
 import { AvatarFrameBadge } from '../AvatarFrameBadge';
+import { getAppBaseUrl } from '../../utils/appUrl';
 import { audioFx } from '../../utils/audioFx';
 import { copyToClipboard } from '../../utils/clipboard';
 
@@ -290,7 +291,7 @@ export const RewardsAndRanksView: React.FC<RewardsAndRanksViewProps> = ({
 
   const handleShareLeaderboard = async () => {
     const val = getMetricValue(player);
-    const text = `I'm ranked #${myGlobalRank} of ${totalCommunityCount} on RAINAKSH GAMING SYSTEM (RGS) Global Leaderboard (${val.toLocaleString()} ${metricLabel} · Lv.${player.level})! Join with ${window.location.origin}/?ref=${player.username}`;
+    const text = `I'm ranked #${myGlobalRank} of ${totalCommunityCount} on RAINAKSH GAMING SYSTEM (RGS) Global Leaderboard (${val.toLocaleString()} ${metricLabel} · Lv.${player.level})! Join with ${getAppBaseUrl()}?ref=${player.username}`;
     if (navigator.share) {
       try {
         await navigator.share({ title: 'RAINAKSH GAMING SYSTEM (RGS) Global Leaderboard', text });

@@ -565,7 +565,7 @@ export const GamesHubView: React.FC<GamesHubViewProps> = ({
               3D Ring Toss Rainaksh
             </div>
             <div className="text-xs text-sky-100/95 font-medium">
-              Live 3D spatial challenge · {player.gamesPlayed} Matches · {player.gamesWon} Wins
+              Live 3D spatial challenge
             </div>
           </div>
           <div className="relative z-10 shrink-0 transition-transform duration-200 group-hover:scale-105">

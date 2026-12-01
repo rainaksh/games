@@ -6,7 +6,6 @@ import {
   Copy,
   Crown,
   Gamepad2,
-  Lock,
   LogOut,
   ShieldCheck,
   Sparkles,
@@ -159,15 +158,13 @@ export const RGSCompleteRegistrationModal: React.FC<RGSCompleteRegistrationModal
       aria-label="Complete RAINAKSH GAMING SYSTEM (RGS) Registration"
     >
       <div className="w-full max-w-2xl rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden max-h-[94vh] flex flex-col">
-        <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-950 via-[#101C3B] to-slate-900 text-white flex items-center justify-between gap-3">
+        <div className="p-4 sm:p-5 bg-slate-950 text-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <RGSEmblem size={28} />
+            <RGSEmblem size={24} />
             <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-extrabold truncate">
-                Complete Your RAINAKSH GAMING SYSTEM (RGS) Account
-              </h2>
-              <p className="text-[11px] text-slate-300 truncate">
-                One-time setup · Syncs automatically across every phone &amp; PC
+              <h2 className="text-sm sm:text-base font-extrabold truncate">Complete Account Setup</h2>
+              <p className="text-[11px] text-slate-300 font-mono-num truncate">
+                ID {player.playerCode} · Room #{player.roomId}
               </p>
             </div>
           </div>
@@ -177,81 +174,50 @@ export const RGSCompleteRegistrationModal: React.FC<RGSCompleteRegistrationModal
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold shrink-0"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span>Switch Account</span>
+            <span>Switch</span>
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-4 sm:p-6 overflow-y-auto space-y-4">
-          {/* Locked Auto-Assigned Unique IDs */}
-          <div className="grid grid-cols-2 gap-2.5 p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs">
-            <div>
-              <div className="text-[10px] font-semibold text-slate-500 flex items-center gap-1">
-                <Lock className="w-3 h-3" /> Permanent User ID (Locked)
-              </div>
-              <div className="font-mono-num font-black text-amber-500 mt-0.5">
-                {player.playerCode}
-              </div>
-            </div>
-            <div>
-              <div className="text-[10px] font-semibold text-slate-500 flex items-center gap-1">
-                <Lock className="w-3 h-3" /> Personal Room ID (Locked)
-              </div>
-              <div className="font-mono-num font-black text-cyan-500 mt-0.5">
-                #{player.roomId}
-              </div>
-            </div>
-          </div>
-
           {/* Account Mode Choice */}
-          <div className="space-y-2">
-            <div className="text-xs font-bold text-slate-700 dark:text-slate-200">
-              Select Account Track
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                disabled={!systemConfig.allowFreeGaming}
-                onClick={() => setPlanId('free_gaming')}
-                className={`p-3 rounded-2xl border text-left transition-all ${
-                  planId === 'free_gaming'
-                    ? 'border-cyan-500 bg-cyan-500/10 ring-1 ring-cyan-500'
-                    : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950'
-                }`}
-              >
-                <div className="flex items-center justify-between text-xs font-extrabold">
-                  <span className="inline-flex items-center gap-1 text-cyan-600 dark:text-cyan-400">
-                    <Gamepad2 className="w-4 h-4" /> Free Gaming Pass
-                  </span>
-                  <span className="text-emerald-500">₹0 · Instant</span>
-                </div>
-                <div className="text-[11px] text-slate-500 mt-1">
-                  Activates immediately. No Admin approval needed.
-                </div>
-              </button>
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              disabled={!systemConfig.allowFreeGaming}
+              onClick={() => setPlanId('free_gaming')}
+              className={`p-3 rounded-2xl border text-left transition-all ${
+                planId === 'free_gaming'
+                  ? 'border-cyan-500 bg-cyan-500/10 ring-1 ring-cyan-500'
+                  : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950'
+              }`}
+            >
+              <div className="flex items-center justify-between text-xs font-extrabold">
+                <span className="inline-flex items-center gap-1 text-cyan-600 dark:text-cyan-400">
+                  <Gamepad2 className="w-4 h-4" /> Free Pass
+                </span>
+                <span className="text-emerald-500">₹0</span>
+              </div>
+            </button>
 
-              <button
-                type="button"
-                disabled={!systemConfig.allowEarningPlans}
-                onClick={() => {
-                  if (planId === 'free_gaming') setPlanId('plan_01');
-                }}
-                className={`p-3 rounded-2xl border text-left transition-all ${
-                  isPaidPlan
-                    ? 'border-amber-500 bg-amber-500/10 ring-1 ring-amber-500'
-                    : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950'
-                }`}
-              >
-                <div className="flex items-center justify-between text-xs font-extrabold">
-                  <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
-                    <Crown className="w-4 h-4" /> Earning Plan (01–07)
-                  </span>
-                  <span className="text-amber-500">₹10 – ₹999</span>
-                </div>
-                <div className="text-[11px] text-slate-500 mt-1">
-                  Requires Sponsor ID, UPI ID &amp; Admin payment verification.
-                </div>
-              </button>
-            </div>
+            <button
+              type="button"
+              disabled={!systemConfig.allowEarningPlans}
+              onClick={() => {
+                if (planId === 'free_gaming') setPlanId('plan_01');
+              }}
+              className={`p-3 rounded-2xl border text-left transition-all ${
+                isPaidPlan
+                  ? 'border-amber-500 bg-amber-500/10 ring-1 ring-amber-500'
+                  : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950'
+              }`}
+            >
+              <div className="flex items-center justify-between text-xs font-extrabold">
+                <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                  <Crown className="w-4 h-4" /> Earning Plan
+                </span>
+                <span className="text-amber-500">₹10–₹999</span>
+              </div>
+            </button>
           </div>
 
           {isPaidPlan && (

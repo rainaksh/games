@@ -21,18 +21,14 @@ import {
 } from 'firebase/firestore';
 import {
   Bell,
-  Building2,
   Cloud,
   Coins,
   Compass,
-  HardDrive,
   Home,
   LayoutGrid,
   LogOut,
-  Megaphone,
   MessageSquare,
   Moon,
-  Palette,
   Plus,
   RefreshCw,
   Send,
@@ -141,9 +137,8 @@ const ArenaMapView = React.lazy(() =>
 import { DailyCheckInModal } from './components/DailyCheckInModal';
 import { GiftAndProfileModal, ShowcaseTab } from './components/GiftAndProfileModal';
 import { WorkspaceStudioModal } from './components/WorkspaceStudioModal';
-import { HeaderAudioVisualizer } from './components/HeaderAudioVisualizer';
 import { AvatarFrameBadge } from './components/AvatarFrameBadge';
-import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/PWAInstallButton';
 import { RGSBrandLogo, RGSEmblem, RGSWordmark } from './components/RGSBrandLogo';
 import { RGSGatewayPortal } from './components/RGSGatewayPortal';
 import {
@@ -1292,6 +1287,8 @@ export const App: React.FC = () => {
       else if (dest.modal === 'wallpaper') setShowWallpaperModal(true);
       else if (dest.modal === 'workspace') setShowWorkspaceModal(true);
       else if (dest.modal === 'upgrade') setShowUpgradeModal(true);
+      else if (dest.modal === 'roar') setShowRoarModal(true);
+      else if (dest.modal === 'legal') setTrustModalTab('about');
     }
   };
 
@@ -1299,11 +1296,11 @@ export const App: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-white dark:bg-[#0B0F19] text-slate-900 dark:text-slate-100 relative overflow-x-hidden">
       <LiveWallpaper subtle={true} darkMode={darkMode} />
       {gmpQuotaBanner}
-      {/* Locked Sticky Header */}
+      {/* Clean Sticky Header */}
       <header className="sticky top-0 z-30 border-b border-slate-100 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
-        <div className="max-w-5xl mx-auto px-2 sm:px-6 min-h-[3.5rem] py-1 flex items-center justify-between gap-1 sm:gap-2">
-          {/* Left Zone: Player Framed Avatar + Coins Pill + Identity */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+        <div className="max-w-5xl mx-auto px-3 sm:px-6 min-h-[3.5rem] py-1 flex items-center justify-between gap-2">
+          {/* Left Zone: Player Framed Avatar + Coins Pill */}
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => navigateFooter('profile')}
@@ -1312,8 +1309,7 @@ export const App: React.FC = () => {
                   ? 'ring-2 ring-[#1877F2] shadow-sm shadow-[#1877F2]/30'
                   : 'ring-1 ring-slate-200 dark:ring-slate-700 hover:ring-[#1877F2]/80'
               }`}
-              aria-label="Open RGS Profile"
-              title="Open RGS Profile"
+              aria-label="Open Profile"
             >
               <AvatarFrameBadge
                 name={player.displayName}
@@ -1326,9 +1322,9 @@ export const App: React.FC = () => {
               />
             </button>
 
-            <div className="inline-flex items-center gap-1 pl-1.5 pr-1 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 shrink-0">
+            <div className="inline-flex items-center gap-1 pl-2 pr-1 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 shrink-0">
               <Coins className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-500 shrink-0" />
-              <span className="text-[11px] sm:text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+              <span className="text-xs sm:text-sm font-bold tabular-nums text-slate-900 dark:text-white">
                 {player.coins.toLocaleString()}
               </span>
               <button
@@ -1339,17 +1335,10 @@ export const App: React.FC = () => {
                   setActiveTab('store');
                 }}
                 className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-slate-200 dark:bg-slate-700 hover:bg-amber-400 hover:text-slate-950 flex items-center justify-center text-slate-700 dark:text-slate-200 transition-colors"
-                aria-label="Get Coins & Store"
+                aria-label="Open Store"
               >
                 <Plus className="w-3 h-3" />
               </button>
-            </div>
-
-            <div className="hidden lg:flex items-center gap-2 min-w-0">
-              <RGSBrandLogo variant="header" />
-              <span className="text-xs font-mono-num text-slate-400 truncate">
-                · @{player.username} · {shardBalance} Shards
-              </span>
             </div>
           </div>
 
@@ -1362,11 +1351,6 @@ export const App: React.FC = () => {
               </span>
             )}
 
-            <div className="hidden lg:flex items-center gap-1.5">
-              <PWAInstallButton compact />
-              <HeaderAudioVisualizer />
-            </div>
-
             <button
               type="button"
               onClick={() => {
@@ -1375,7 +1359,6 @@ export const App: React.FC = () => {
               }}
               className="flex flex-col items-center justify-center px-2 py-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               aria-label="All Systems Menu"
-              title="All Systems Menu"
             >
               <LayoutGrid className="w-4 h-4 text-cyan-500" />
               <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 leading-tight">
@@ -1387,57 +1370,10 @@ export const App: React.FC = () => {
               type="button"
               onClick={() => {
                 audioFx.tap();
-                setShowWallpaperModal(true);
-              }}
-              className="hidden lg:flex flex-col items-center justify-center px-2 py-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              aria-label="Live Wallpaper Studio"
-              title="Customize Live Wallpaper"
-            >
-              <Palette className="w-4 h-4 text-sky-500" />
-              <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 leading-tight">
-                Theme
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                audioFx.tap();
-                setShowWorkspaceModal(true);
-              }}
-              className="hidden lg:flex flex-col items-center justify-center px-2 py-1 rounded-xl border border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/15 transition-colors"
-              aria-label="Google Drive, Sheets & Docs Workspace"
-              title="Open Google Drive, Sheets & Docs"
-            >
-              <HardDrive className="w-4 h-4 text-emerald-500" />
-              <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 leading-tight">
-                Drive
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                audioFx.tap();
-                setShowRoarModal(true);
-              }}
-              className="hidden md:flex flex-col items-center justify-center px-2 py-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              aria-label="Broadcast Roar"
-            >
-              <Megaphone className="w-4 h-4 text-indigo-500" />
-              <span className="text-[10px] font-medium text-slate-600 dark:text-slate-300 leading-tight">
-                Roar
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                audioFx.tap();
                 setShowCheckInModal(true);
               }}
               className="relative flex flex-col items-center justify-center px-2 py-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              aria-label="Daily Check-In Events"
+              aria-label="Daily Events"
             >
               <Star className="w-4 h-4 text-emerald-500 fill-emerald-400" />
               <span className="text-[10px] font-medium text-slate-600 dark:text-slate-300 leading-tight">
@@ -1451,7 +1387,7 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={() => setDarkMode((d) => !d)}
-              className="p-1.5 sm:p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
               aria-label="Toggle theme"
             >
               {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-slate-600" />}
@@ -1461,7 +1397,7 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowNotifs((v) => !v)}
-                className="p-1.5 sm:p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 relative"
+                className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 relative"
                 aria-label="Notifications"
               >
                 <Bell className="w-3.5 h-3.5" />
@@ -1474,9 +1410,9 @@ export const App: React.FC = () => {
 
               {showNotifs && (
                 <div className="absolute right-0 mt-2 w-72 max-w-[90vw] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl p-3 space-y-2 z-40">
-                  <div className="text-xs font-semibold">Alerts &amp; Tournament Feed</div>
+                  <div className="text-xs font-semibold">Alerts</div>
                   {notifications.length === 0 ? (
-                    <p className="text-xs text-slate-500">All caught up!</p>
+                    <p className="text-xs text-slate-500">No new alerts</p>
                   ) : (
                     notifications.slice(0, 6).map((n) => (
                       <button
@@ -1497,7 +1433,7 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={handleSignOut}
-              className="p-1.5 sm:p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
               aria-label="Sign out"
               title="Sign Out"
             >
@@ -1659,24 +1595,24 @@ export const App: React.FC = () => {
         )}
 
         {!activeRoomId && (activeTab === 'profile' || activeTab === 'ranks' || activeTab === 'analytics') && (
-          <div className="flex flex-wrap items-center gap-2 mb-4 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div className="flex flex-wrap items-center gap-2 mb-4 border-b border-slate-200 dark:border-slate-800 pb-2.5">
             <button
               type="button"
               onClick={() => setActiveTab('profile')}
-              className={`rgs-btn-3d px-3 py-1.5 rounded-xl text-xs font-semibold ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${
                 activeTab === 'profile'
-                  ? 'rgs-btn-3d-active bg-gradient-to-r from-cyan-500 to-blue-600 text-white'
+                  ? 'bg-cyan-500 text-slate-950 font-bold'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
               }`}
             >
-              Profile &amp; Badges
+              Profile
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('ranks')}
-              className={`rgs-btn-3d px-3 py-1.5 rounded-xl text-xs font-semibold ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${
                 activeTab === 'ranks'
-                  ? 'rgs-btn-3d-active bg-gradient-to-r from-cyan-500 to-blue-600 text-white'
+                  ? 'bg-cyan-500 text-slate-950 font-bold'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -1685,28 +1621,20 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('store')}
-              className="rgs-btn-3d px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-400 hover:text-slate-950"
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-400 hover:text-slate-950"
             >
-              Avatar &amp; Store
+              Store
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('analytics')}
-              className={`rgs-btn-3d px-3 py-1.5 rounded-xl text-xs font-semibold ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${
                 activeTab === 'analytics'
-                  ? 'rgs-btn-3d-active bg-gradient-to-r from-cyan-500 to-blue-600 text-white'
+                  ? 'bg-cyan-500 text-slate-950 font-bold'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
               }`}
             >
               {isAdmin ? 'Admin Panel' : 'Analytics'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTrustModalTab('about')}
-              className="rgs-btn-3d px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 inline-flex items-center gap-1"
-            >
-              <Building2 className="w-3.5 h-3.5 text-cyan-500" />
-              <span>About &amp; Legal</span>
             </button>
           </div>
         )}
@@ -1875,29 +1803,6 @@ export const App: React.FC = () => {
           )}
         </Suspense>
 
-        {/* Compact In-App Trust, Products, Telegram Contact & Policy Strip */}
-        <div className="mt-6 pt-4 border-t border-slate-200/70 dark:border-slate-800/70 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-          {(
-            [
-              { id: 'about', label: 'About Us' },
-              { id: 'products', label: 'Products' },
-              { id: 'contact', label: 'Contact & Telegram' },
-              { id: 'faq', label: 'FAQ' },
-              { id: 'privacy', label: 'Privacy Policy' },
-              { id: 'terms', label: 'Terms' },
-              { id: 'disclaimer', label: 'Disclaimer' },
-            ] as { id: TrustPageTab; label: string }[]
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTrustModalTab(item.id)}
-              className="font-semibold hover:text-cyan-500 underline-offset-2 hover:underline"
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
       </main>
 
       {/* Permanently Locked Bottom Footer Dock & Locked Buttons across ALL viewports */}

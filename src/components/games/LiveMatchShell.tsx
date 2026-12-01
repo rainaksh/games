@@ -10,6 +10,7 @@ import {
 } from '../../firebase/matchService';
 import { LiveGameMatch, PartyGameType, PlayerProfile } from '../../types/ioisplay';
 import { AvatarFrameBadge } from '../AvatarFrameBadge';
+import { getAppBaseUrl } from '../../utils/appUrl';
 import { audioFx } from '../../utils/audioFx';
 import { copyToClipboard } from '../../utils/clipboard';
 
@@ -131,7 +132,7 @@ export const LiveMatchShell: React.FC<LiveMatchShellProps> = ({
   };
 
   const handleCopyInvite = async (matchId: string) => {
-    const url = `${window.location.origin}/?match=${matchId}`;
+    const url = `${getAppBaseUrl()}?match=${matchId}`;
     const copied = await copyToClipboard(url);
     setNotice(copied ? `Copied invite link for Table ${matchId}!` : `Share Table ID: ${matchId}`);
     window.setTimeout(() => setNotice(''), 2500);

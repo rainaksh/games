@@ -15,12 +15,10 @@ import {
   KeyRound,
   Keyboard,
   Loader2,
-  Lock,
   LogIn,
   Megaphone,
   Mic,
   Moon,
-  MoreHorizontal,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -52,7 +50,7 @@ import {
 import { auth } from '../firebase/firebaseClient';
 import { hashPasswordPBKDF2 } from '../firebase/adminVaultService';
 import { AuthLookupRecord } from '../types/ioisplay';
-import { RGSBrandLogo, RGSEmblem, RGSWordmark } from './RGSBrandLogo';
+import { RGSBrandLogo, RGSEmblem } from './RGSBrandLogo';
 import { ArenaMapView } from './views/ArenaMapView';
 import { LiveWallpaper } from './LiveWallpaper';
 import { HomePromoSliderModal } from './HomePromoSliderModal';
@@ -529,22 +527,22 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
       <LiveWallpaper subtle={false} darkMode={darkMode} />
 
       {/* Clean Responsive Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-2.5 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md">
+        <div className="max-w-5xl mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setActiveModal('welcome')}
-            className="text-left focus:outline-none min-w-0"
-            title="Open RGS Platform Overview"
+            className="text-left focus:outline-none min-w-0 shrink-0"
+            title="About RAINAKSH GAMING SYSTEM"
           >
             <RGSBrandLogo variant="header" />
           </button>
 
-          <nav aria-label="RGS Gateway Actions" className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <nav aria-label="Gateway Navigation" className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => openJoinPopup('free_gaming')}
-              className="rgs-btn-3d rgs-btn-3d-active inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-cyan-500 text-slate-950 text-[11px] sm:text-xs font-extrabold min-h-[38px]"
+              className="rgs-btn-3d rgs-btn-3d-active inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-cyan-500 text-slate-950 text-xs font-extrabold min-h-[36px]"
             >
               <UserPlus className="w-3.5 h-3.5 shrink-0" />
               <span>Register</span>
@@ -553,7 +551,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
             <button
               type="button"
               onClick={() => setActiveModal('login')}
-              className="rgs-btn-3d inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-[11px] sm:text-xs font-bold min-h-[38px]"
+              className="rgs-btn-3d inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white text-xs font-bold min-h-[36px]"
             >
               <LogIn className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
               <span>Login</span>
@@ -565,7 +563,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                 onClearSignInError?.();
                 setActiveModal('admin');
               }}
-              className="rgs-btn-3d inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl border border-amber-500/45 bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 text-[11px] sm:text-xs font-bold min-h-[38px]"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 text-xs font-bold min-h-[36px]"
             >
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
               <span>Admin</span>
@@ -574,7 +572,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
             <button
               type="button"
               onClick={() => setTrustModalTab('about')}
-              className="rgs-btn-3d inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] sm:text-xs font-bold min-h-[38px]"
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold min-h-[36px]"
             >
               <Building2 className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
               <span>About</span>
@@ -582,17 +580,8 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
 
             <button
               type="button"
-              onClick={() => setActiveModal('more')}
-              className="rgs-btn-3d inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] sm:text-xs font-bold min-h-[38px]"
-            >
-              <MoreHorizontal className="w-3.5 h-3.5 shrink-0" />
-              <span>More</span>
-            </button>
-
-            <button
-              type="button"
               onClick={onToggleDarkMode}
-              className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 min-h-[38px]"
+              className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 min-h-[36px]"
               aria-label="Toggle color theme"
             >
               {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
@@ -602,9 +591,9 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
 
         {/* Live Notice Strip */}
         {systemConfig.noticeBanner && (
-          <div className="border-t border-slate-200/70 dark:border-slate-800/80 bg-gradient-to-r from-slate-900 via-[#101B38] to-slate-900 text-white px-3 py-1.5">
-            <div className="max-w-6xl mx-auto flex items-center justify-center gap-2 text-[11px] sm:text-xs font-medium text-center">
-              <Megaphone className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+          <div className="border-t border-slate-200/70 dark:border-slate-800/80 bg-slate-900 text-white px-3 py-1">
+            <div className="max-w-5xl mx-auto flex items-center justify-center gap-2 text-[11px] font-medium text-center">
+              <Megaphone className="w-3 h-3 text-amber-400 shrink-0" />
               <span className="rgs-wrap-safe">{systemConfig.noticeBanner}</span>
             </div>
           </div>
@@ -614,32 +603,8 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
       {/* Main Gateway Stage */}
       <main className="relative z-10 flex-1 flex items-center justify-center p-3 sm:p-6">
         <div className="max-w-5xl w-full rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-2xl grid grid-cols-1 lg:grid-cols-12">
-          {/* Visual Brand Showcase Column (Interactive Live Image Slider + RGS Crest) */}
-          <div className="lg:col-span-5 p-3 sm:p-4 lg:p-5 bg-slate-950 flex flex-col justify-between gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="px-2.5 py-1 rounded-lg bg-white/10 backdrop-blur-md border border-white/15 text-[10px] sm:text-[11px] font-bold text-cyan-300">
-                User ID · Password Auth
-              </span>
-              <div className="flex items-center gap-1.5">
-                {activePromoSlides.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setPromoDismissed(false)}
-                    className="px-2.5 py-1 rounded-lg bg-rose-500/85 hover:bg-rose-500 border border-rose-300/40 text-[10px] sm:text-[11px] font-bold text-white transition-colors"
-                  >
-                    Highlights ({activePromoSlides.length})
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setActiveModal('welcome')}
-                  className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-[10px] sm:text-[11px] font-bold text-amber-200 transition-colors"
-                >
-                  Platform Tour
-                </button>
-              </div>
-            </div>
-
+          {/* Visual Showcase Column */}
+          <div className="lg:col-span-5 p-3.5 sm:p-5 bg-slate-950 flex flex-col justify-between gap-3">
             <RGSShowcaseSlider
               promoSlides={activePromoSlides}
               aspectClassName="aspect-[16/10] sm:aspect-[16/9] lg:aspect-[4/3]"
@@ -647,37 +612,38 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
               onSlideAction={() => setActiveModal('welcome')}
             />
 
-            <RGSBrandLogo
-              variant="hero"
-              darkSurface
-              subtitle="Voice Party Rooms, 12+ Multiplayer Games, EN/Hindi Typing Rainaksh, 3D/4D Avatars & Verified RGS Plans."
-            />
+            <div className="flex items-center justify-between gap-2">
+              <RGSBrandLogo
+                variant="hero"
+                darkSurface
+                subtitle="Voice Rooms · 12+ Games · EN/Hindi Typing"
+              />
+              {activePromoSlides.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setPromoDismissed(false)}
+                  className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white shrink-0 transition-colors"
+                >
+                  Offers ({activePromoSlides.length})
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Gateway Action Controls */}
-          <div className="lg:col-span-7 p-4 sm:p-8 flex flex-col justify-center space-y-4 sm:space-y-5">
+          <div className="lg:col-span-7 p-5 sm:p-8 flex flex-col justify-center space-y-5">
             {systemConfig.maintenanceMode && (
-              <div className="p-3.5 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-xs text-amber-700 dark:text-amber-300 flex items-start gap-2.5">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                <div>
-                  <div className="font-bold">Scheduled Maintenance Mode Active</div>
-                  <div className="rgs-wrap-safe">
-                    Member logins are temporarily paused by Admin. Administrators may still access Admin Control.
-                  </div>
-                </div>
+              <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-xs text-amber-700 dark:text-amber-300 flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span className="font-semibold rgs-wrap-safe">Maintenance active. Admin login still available.</span>
               </div>
             )}
 
             <div className="space-y-1.5">
-              <div className="inline-flex flex-wrap items-center gap-2 text-[11px] sm:text-xs font-bold text-cyan-600 dark:text-cyan-400">
-                <RGSEmblem size={20} />
-                <span>OFFICIAL GATEWAY PORTAL</span>
-                <RGSWordmark size="xs" />
-              </div>
-              <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white rgs-wrap-safe">
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white rgs-wrap-safe">
                 {systemConfig.welcomeTitle}
               </h1>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed rgs-wrap-safe">
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 rgs-wrap-safe">
                 {systemConfig.welcomeMessage}
               </p>
             </div>
@@ -700,11 +666,11 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                     <LogIn className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white rgs-wrap-safe">
+                    <div className="text-sm font-extrabold text-slate-900 dark:text-white">
                       Member Login
                     </div>
-                    <div className="text-[11px] text-slate-500 rgs-wrap-safe">
-                      User ID, Username, Mobile or Email + Password
+                    <div className="text-[11px] text-slate-500">
+                      Sign in with Google
                     </div>
                   </div>
                 </div>
@@ -721,11 +687,11 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                     <UserPlus className="w-5 h-5 text-slate-950" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs sm:text-sm font-black rgs-wrap-safe">
-                      Create New Account
+                    <div className="text-sm font-black">
+                      Create Account
                     </div>
-                    <div className="text-[11px] font-semibold text-slate-900/85 rgs-wrap-safe">
-                      Custom User ID · Free ₹0 or Plan 01–07
+                    <div className="text-[11px] font-semibold text-slate-900/85">
+                      Free ₹0 or Plan 01–07
                     </div>
                   </div>
                 </div>
@@ -735,47 +701,47 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveModal('recovery')}
-                className="rgs-btn-3d flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border border-indigo-500/35 bg-indigo-500/5 hover:border-indigo-500 text-left group"
+                className="rgs-btn-3d flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-indigo-500/60 text-left group"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center shrink-0">
-                    <KeyRound className="w-5 h-5" />
+                  <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center shrink-0">
+                    <KeyRound className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white rgs-wrap-safe">
-                      Forgot ID / Password
+                    <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                      Find My User ID
                     </div>
-                    <div className="text-[11px] text-slate-500 rgs-wrap-safe">
-                      Recover User ID, Username &amp; Reset Password
+                    <div className="text-[11px] text-slate-500">
+                      Recover ID &amp; Google email
                     </div>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveModal('visitor')}
-                className="rgs-btn-3d flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-cyan-500/60 text-left group"
+                className="rgs-btn-3d flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-cyan-500/60 text-left group"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-cyan-500/15 text-cyan-500 flex items-center justify-center shrink-0">
-                    <Sparkles className="w-5 h-5" />
+                  <div className="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-500 flex items-center justify-center shrink-0">
+                    <Sparkles className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white rgs-wrap-safe">
-                      New Visitor Guide
+                    <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                      Plans &amp; Calculator
                     </div>
-                    <div className="text-[11px] text-slate-500 rgs-wrap-safe">
-                      Explore 7 Plans, Games &amp; Payout Calculator
+                    <div className="text-[11px] text-slate-500">
+                      Explore 7 Plans &amp; payouts
                     </div>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
               <button
                 type="button"
                 onClick={() => {
@@ -785,22 +751,22 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                 className="inline-flex items-center gap-1.5 font-bold text-amber-600 dark:text-amber-400 hover:underline"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Admin Control Login</span>
+                <span>Admin Control</span>
               </button>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-3 text-slate-500 dark:text-slate-400">
                 <button
                   type="button"
-                  onClick={() => setTrustModalTab('products')}
-                  className="font-bold text-slate-600 dark:text-slate-300 hover:text-cyan-500"
+                  onClick={() => setActiveModal('more')}
+                  className="font-semibold hover:text-cyan-500"
                 >
-                  Plans &amp; Products
+                  Directory
                 </button>
                 <button
                   type="button"
                   onClick={() => setTrustModalTab('contact')}
-                  className="font-bold text-slate-600 dark:text-slate-300 hover:text-cyan-500"
+                  className="font-semibold hover:text-cyan-500"
                 >
-                  Contact &amp; Telegram
+                  Contact
                 </button>
               </div>
             </div>
@@ -812,7 +778,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
       <footer className="relative z-10 border-t border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md px-3 sm:px-6 py-4">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500 dark:text-slate-400">
           <div className="font-semibold text-center sm:text-left rgs-wrap-safe">
-            © {new Date().getFullYear()} RAINAKSH GAMING SYSTEM (RGS) · {systemConfig.companyTagline}
+            © {new Date().getFullYear()} RAINAKSH GAMING SYSTEM (RGS)
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
             {(
@@ -912,7 +878,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                   { icon: Mic, label: '8-Seat Voice' },
                   { icon: Keyboard, label: 'EN/Hindi Typing' },
                   { icon: Users, label: '3D/4D Avatars' },
-                  { icon: Lock, label: 'Password Auth' },
+                  { icon: ShieldCheck, label: 'Google Cloud Sync' },
                 ].map((f) => (
                   <div
                     key={f.label}
@@ -953,7 +919,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
       )}
 
       {/* ============================================================ */}
-      {/* MODAL 2: GOOGLE CROSS-DEVICE MEMBER LOGIN                    */}
+      {/* MODAL 2: CLEAN GOOGLE MEMBER LOGIN                           */}
       {/* ============================================================ */}
       {activeModal === 'login' && (
         <div
@@ -963,16 +929,12 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
           aria-label="Member Login"
         >
           <div className="w-full max-w-md rounded-2xl sm:rounded-3xl border border-cyan-500/35 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
-            <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-950 via-[#101C3B] to-slate-900 text-white flex items-center justify-between gap-2">
+            <div className="p-4 sm:p-5 bg-slate-950 text-white flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <RGSEmblem size={24} />
                 <div className="min-w-0">
-                  <h2 className="text-sm sm:text-base font-extrabold rgs-wrap-safe">
-                    Member Login
-                  </h2>
-                  <p className="text-[11px] text-cyan-200/80 rgs-wrap-safe">
-                    1-Tap Google Sign-In · Cross-Device Steam Sync
-                  </p>
+                  <h2 className="text-base font-extrabold">Member Login</h2>
+                  <p className="text-[11px] text-cyan-300/80">Google Cross-Device Sign-In</p>
                 </div>
               </div>
               <button
@@ -982,23 +944,13 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                   setActiveModal(null);
                 }}
                 className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white shrink-0"
-                aria-label="Close Login Popup"
+                aria-label="Close Login"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-4 sm:p-6 overflow-y-auto space-y-4">
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
-                <div className="font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-cyan-500 shrink-0" />
-                  <span>Instant Verified Member Access</span>
-                </div>
-                <p className="leading-relaxed rgs-wrap-safe">
-                  Sign in with your Google account to restore your permanent RGS User ID, Coins, Plan Status, Friends, and Voice Rooms across all phones &amp; PCs.
-                </p>
-              </div>
-
+            <div className="p-5 space-y-4">
               {signInError && (
                 <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-500 rgs-wrap-safe space-y-2">
                   <div>{signInError}</div>
@@ -1017,7 +969,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold text-[11px] hover:bg-amber-400"
                     >
                       <RefreshCw className="w-3 h-3" />
-                      <span>Try Full-Page Google Redirect Sign-In</span>
+                      <span>Use Redirect Sign-In</span>
                     </button>
                   )}
                 </div>
@@ -1043,7 +995,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                 </button>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
+              <div className="flex items-center justify-between gap-2 text-xs pt-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -1052,16 +1004,16 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                     setRecoveryVerified(false);
                     setActiveModal('recovery');
                   }}
-                  className="font-bold text-cyan-600 dark:text-cyan-400 hover:underline"
+                  className="font-semibold text-cyan-600 dark:text-cyan-400 hover:underline"
                 >
-                  Forgot RGS User ID or Linked Email?
+                  Find My User ID
                 </button>
                 <button
                   type="button"
                   onClick={() => openJoinPopup('free_gaming')}
-                  className="font-extrabold text-amber-500 hover:underline"
+                  className="font-bold text-amber-500 hover:underline"
                 >
-                  Create RGS Account →
+                  Create Account →
                 </button>
               </div>
             </div>
@@ -1218,37 +1170,33 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
           aria-label="Register for RAINAKSH GAMING SYSTEM (RGS)"
         >
           <div className="w-full max-w-2xl rounded-2xl sm:rounded-3xl border border-amber-500/35 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden max-h-[94vh] flex flex-col">
-            <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-950 via-[#101C3B] to-slate-900 text-white flex items-center justify-between gap-2">
+            <div className="p-4 sm:p-5 bg-slate-950 text-white flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
-                <RGSEmblem size={26} />
+                <RGSEmblem size={24} />
                 <div className="min-w-0">
-                  <h2 className="text-sm sm:text-base font-extrabold rgs-wrap-safe">
-                    Create Your Premium RGS Account
-                  </h2>
-                  <p className="text-[11px] text-cyan-200/80 rgs-wrap-safe">
-                    Step {regStep} of 2 · Auto-saved &amp; Synced across all devices
-                  </p>
+                  <h2 className="text-base font-extrabold">Create Account</h2>
+                  <p className="text-[11px] text-cyan-300/80">Step {regStep} of 2</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
                 className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white shrink-0"
-                aria-label="Close Join Popup"
+                aria-label="Close Registration"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs">
+            <div className="p-4 sm:p-5 overflow-y-auto space-y-3.5 text-xs">
               {!systemConfig.allowRegistrations ? (
                 <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-sm text-rose-600 dark:text-rose-400 rgs-wrap-safe">
-                  New registrations are temporarily paused by RGS Admin. Existing members can still use Login.
+                  New registrations are temporarily paused by Admin.
                 </div>
               ) : (
-                <form onSubmit={handleRegisterSubmit} className="space-y-4">
+                <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
                   {/* Track Toggle */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-2 gap-2.5">
                     <button
                       type="button"
                       disabled={!systemConfig.allowFreeGaming}
@@ -1262,18 +1210,13 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                           : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2 font-extrabold">
-                        <span className="inline-flex items-center gap-1.5 text-cyan-600 dark:text-cyan-400">
+                      <div className="flex items-center justify-between gap-1 font-extrabold">
+                        <span className="inline-flex items-center gap-1 text-cyan-600 dark:text-cyan-400">
                           <Gamepad2 className="w-4 h-4 shrink-0" />
-                          <span>Free Gaming Pass</span>
+                          <span>Free Pass</span>
                         </span>
-                        <span className="px-2 py-0.5 rounded-lg bg-cyan-500 text-slate-950 text-[10px] font-black">
-                          ₹0 · Instant
-                        </span>
+                        <span className="text-[11px] text-emerald-500 font-black">₹0</span>
                       </div>
-                      <p className="text-[11px] text-slate-500 mt-1 rgs-wrap-safe">
-                        12+ Games, 3D/4D Voice Rooms &amp; Typing Rainaksh immediately.
-                      </p>
                     </button>
 
                     <button
@@ -1291,31 +1234,43 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                           : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2 font-extrabold">
-                        <span className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
+                      <div className="flex items-center justify-between gap-1 font-extrabold">
+                        <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
                           <Crown className="w-4 h-4 shrink-0" />
-                          <span>RGS Earning Plans</span>
+                          <span>Earning Plan</span>
                         </span>
-                        <span className="px-2 py-0.5 rounded-lg bg-amber-500 text-slate-950 text-[10px] font-black">
-                          ₹10 – ₹999
-                        </span>
+                        <span className="text-[11px] text-amber-500 font-black">₹10–₹999</span>
                       </div>
-                      <p className="text-[11px] text-slate-500 mt-1 rgs-wrap-safe">
-                        Choose Plan 01–07 with Sponsor ID &amp; UPI payout verification.
-                      </p>
                     </button>
                   </div>
 
-                  {onMemberGoogleSignIn && (
-                    <div className="p-3 rounded-2xl bg-gradient-to-r from-cyan-500/10 via-blue-500/10 to-amber-500/10 border border-cyan-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                      <div className="min-w-0">
-                        <div className="font-extrabold text-slate-900 dark:text-white rgs-wrap-safe">
-                          Instant 1-Tap Google Sign-Up (Active Now)
-                        </div>
-                        <p className="text-[11px] text-slate-600 dark:text-slate-300 rgs-wrap-safe">
-                          Creates your verified RGS account immediately and fills your profile right inside the portal.
-                        </p>
-                      </div>
+                  {/* Step Indicator + Quick Google Join Link */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-1 items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setRegStep(1)}
+                        className={`flex-1 py-2 px-2.5 rounded-xl font-bold border transition-colors ${
+                          regStep === 1
+                            ? 'border-cyan-500 bg-cyan-500/15 text-cyan-600 dark:text-cyan-300'
+                            : 'border-slate-200 dark:border-slate-800 text-slate-500'
+                        }`}
+                      >
+                        1. Identity
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleValidateStep1}
+                        className={`flex-1 py-2 px-2.5 rounded-xl font-bold border transition-colors ${
+                          regStep === 2
+                            ? 'border-amber-500 bg-amber-500/15 text-amber-600 dark:text-amber-300'
+                            : 'border-slate-200 dark:border-slate-800 text-slate-500'
+                        }`}
+                      >
+                        2. Profile &amp; Plan
+                      </button>
+                    </div>
+                    {onMemberGoogleSignIn && (
                       <button
                         type="button"
                         disabled={regBusy}
@@ -1329,38 +1284,11 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                             setRegBusy(false);
                           }
                         }}
-                        className="shrink-0 px-3.5 py-2.5 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-extrabold text-xs inline-flex items-center justify-center gap-1.5 hover:opacity-90 disabled:opacity-50"
+                        className="shrink-0 px-3 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-950 font-bold hover:opacity-90 disabled:opacity-50"
                       >
-                        {regBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ShieldCheck className="w-3.5 h-3.5 text-cyan-400 dark:text-cyan-600" />}
-                        <span>Join with Google</span>
+                        1-Tap Google
                       </button>
-                    </div>
-                  )}
-
-                  {/* Step Indicator */}
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setRegStep(1)}
-                      className={`flex-1 py-2 px-3 rounded-xl font-bold border transition-colors ${
-                        regStep === 1
-                          ? 'border-cyan-500 bg-cyan-500/15 text-cyan-600 dark:text-cyan-300'
-                          : 'border-slate-200 dark:border-slate-800 text-slate-500'
-                      }`}
-                    >
-                      1. Identity &amp; Security
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleValidateStep1}
-                      className={`flex-1 py-2 px-3 rounded-xl font-bold border transition-colors ${
-                        regStep === 2
-                          ? 'border-amber-500 bg-amber-500/15 text-amber-600 dark:text-amber-300'
-                          : 'border-slate-200 dark:border-slate-800 text-slate-500'
-                      }`}
-                    >
-                      2. Profile &amp; Track Details
-                    </button>
+                    )}
                   </div>
 
                   {regStep === 1 ? (
@@ -1736,7 +1664,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed rgs-wrap-safe">
-              Sign in with the authorized RAINAKSH GAMING SYSTEM (RGS) administrator Google account to manage the Registered Users Sheet, Approve/Reject plans, upload 7 Home Slider Photos, and edit Super Admin &amp; Demo profiles.
+              Sign in with the authorized admin Google account to access the Admin Panel.
             </p>
 
             {signInError && (
@@ -2151,7 +2079,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                     <div className="space-y-2">
                       <div className="text-sm font-extrabold">Safety &amp; UPI Guidelines</div>
                       <p className="text-slate-600 dark:text-slate-300 leading-relaxed rgs-wrap-safe">
-                        Always double-check your UPI ID before submitting a Plan registration. Every member gets a permanent User ID, Username, Password login, and numeric Room ID.
+                        Double-check your UPI ID before submitting a Plan registration. Every member gets a permanent User ID, Google cross-device sync, and Room ID.
                       </p>
                     </div>
                   )}
