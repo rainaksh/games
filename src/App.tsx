@@ -176,6 +176,10 @@ function formatReadableAuthError(err: unknown, fallback: string): string {
   if (code === 'auth/operation-not-allowed') {
     return 'Email/Password sign-in provider needs to be enabled in Firebase Authentication Console (Authentication → Sign-in method → Email/Password → Enable).';
   }
+  if (code === 'auth/unauthorized-domain') {
+    const host = typeof window !== 'undefined' ? window.location.hostname : '<username>.github.io';
+    return `Domain "${host}" is not authorized yet in Firebase Console (Authentication → Settings → Authorized domains → Add "${host}").`;
+  }
   if (
     code === 'auth/invalid-credential' ||
     code === 'auth/wrong-password' ||
@@ -252,6 +256,7 @@ export const App: React.FC = () => {
   const [trustModalTab, setTrustModalTab] = useState<TrustPageTab | null>(null);
   const [rejectedDismissedForSession, setRejectedDismissedForSession] = useState(false);
   const [pendingSyncDraft, setPendingSyncDraft] = useState<IncompleteRegistrationDraft | null>(null);
+  const [draftUsernameEdit, setDraftUsernameEdit] = useState('');
   const [retryingSync, setRetryingSync] = useState(false);
   const [roomAlertBanner, setRoomAlertBanner] = useState<{
     roomId: string;
@@ -371,8 +376,8 @@ export const App: React.FC = () => {
   // that failed to sync to the server, prompting retry instead of silently logging out.
   useEffect(() => {
     const restore = onAuthStateChanged(auth, async (user) => {
-      setAuthUser(user);
       if (!user) {
+        setAuthUser(null);
         clearWorkspaceToken();
         if (typeof window !== 'undefined') {
           window.sessionStorage.removeItem(ADMIN_UNLOCK_SESSION_KEY);
@@ -397,7 +402,7 @@ export const App: React.FC = () => {
         await pendingPasswordRegPromiseRef.current.catch(() => undefined);
       }
 
-      // Enforce complete Google Login removal: clear any lingering legacy Google-only Auth session
+      // Enforce complete Google Login removal BEFORE attaching Firestore listeners
       const hasPasswordAuth = user.providerData?.some((p) => p?.providerId === 'password');
       if (!hasPasswordAuth) {
         await signOut(auth).catch(() => undefined);
@@ -409,7 +414,12 @@ export const App: React.FC = () => {
         return;
       }
 
+      setAuthUser(user);
+
       const unsyncedDraft = loadIncompleteRegDraft(user.uid);
+      if (unsyncedDraft) {
+        setDraftUsernameEdit(unsyncedDraft.username);
+      }
       const cached = loadOfflineProfileCache(user.uid);
       if (cached) setPlayer(cached);
 
@@ -811,12 +821,35 @@ export const App: React.FC = () => {
     setRetryingSync(true);
     setSignInError('');
     try {
-      const syncedProfile = await syncRegistrationDraftToFirestore(authUser, pendingSyncDraft);
+      const cleanedDraftUser = (draftUsernameEdit || pendingSyncDraft.username)
+        .trim()
+        .replace(/[^a-zA-Z0-9]/g, '')
+        .slice(0, 16);
+      const updatedDraft: IncompleteRegistrationDraft = {
+        ...pendingSyncDraft,
+        username: cleanedDraftUser.length >= 3 ? cleanedDraftUser : pendingSyncDraft.username,
+        savedAt: Date.now(),
+      };
+      saveIncompleteRegDraft(updatedDraft);
+      setPendingSyncDraft(updatedDraft);
+
+      const syncedProfile = await syncRegistrationDraftToFirestore(authUser, updatedDraft);
       setPlayer(syncedProfile);
       setPendingSyncDraft(null);
       audioFx.victory();
     } catch (err) {
       audioFx.error();
+      const rawMsg = err instanceof Error ? err.message : '';
+      if (rawMsg === 'CODE_TAKEN' && pendingSyncDraft.playerCode) {
+        // Drop conflicting custom playerCode so next retry can auto-assign a unique PLAYERRK ID
+        const autoCodeDraft: IncompleteRegistrationDraft = {
+          ...pendingSyncDraft,
+          playerCode: '',
+          savedAt: Date.now(),
+        };
+        saveIncompleteRegDraft(autoCodeDraft);
+        setPendingSyncDraft(autoCodeDraft);
+      }
       setSignInError(
         formatReadableAuthError(
           err,
@@ -1161,6 +1194,21 @@ export const App: React.FC = () => {
                   Your details for @{pendingSyncDraft.username} ({pendingSyncDraft.email}) are safely stored on this device.
                 </p>
               </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                Username (3–16 alphanumeric, edit if taken)
+              </label>
+              <input
+                type="text"
+                value={draftUsernameEdit || pendingSyncDraft.username}
+                onChange={(e) =>
+                  setDraftUsernameEdit(e.target.value.replace(/[^a-zA-Z0-9]/g, '').slice(0, 16))
+                }
+                maxLength={16}
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm font-mono-num"
+              />
             </div>
 
             {signInError && (

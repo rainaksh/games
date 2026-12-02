@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   collection,
   doc,
+  getDocFromServer,
   limit,
   onSnapshot,
   query,
@@ -10,6 +11,7 @@ import {
   where,
 } from 'firebase/firestore';
 import {
+  Activity,
   Bell,
   Check,
   CheckCircle2,
@@ -21,6 +23,7 @@ import {
   Eye,
   EyeOff,
   FileSpreadsheet,
+  Globe,
   Image as ImageIcon,
   KeyRound,
   Lock,
@@ -46,6 +49,7 @@ import {
   VolumeX,
   XCircle,
 } from 'lucide-react';
+import firebaseConfig from '../../../firebase-applet-config.json';
 import { db, handleFirestoreError, OperationType } from '../../firebase/firebaseClient';
 import {
   AdminAccountVaultEntry,
@@ -281,6 +285,12 @@ export const AdminAnalyticsView: React.FC<AdminAnalyticsViewProps> = ({
   const [savingSys, setSavingSys] = useState(false);
   const [sysNotice, setSysNotice] = useState('');
   const [sysError, setSysError] = useState('');
+  const [syncCheckBusy, setSyncCheckBusy] = useState(false);
+  const [syncCheckResult, setSyncCheckResult] = useState<{
+    ok: boolean;
+    latencyMs: number;
+    message: string;
+  } | null>(null);
 
   // Vault Passphrase held strictly in memory (never persisted or hardcoded)
   const [vaultPassphrase, setVaultPassphrase] = useState('');
@@ -2938,6 +2948,140 @@ export const AdminAnalyticsView: React.FC<AdminAnalyticsViewProps> = ({
                 {savingSys ? 'Publishing...' : 'Save & Publish Live System Settings'}
               </button>
             </form>
+          </section>
+
+          {/* Live Cloud Sync & GitHub Pages Deployment Readiness Check */}
+          <section className="p-4 sm:p-5 rounded-2xl border border-emerald-500/35 bg-white dark:bg-slate-900 space-y-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Globe className="w-5 h-5 text-emerald-500 shrink-0" />
+                <div>
+                  <h3 className="text-base font-extrabold">
+                    Live Cloud Sync &amp; GitHub Pages Readiness
+                  </h3>
+                  <p className="text-slate-500">
+                    Verifies instant Firestore sync between your live GitHub Pages site and this Admin Panel.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={syncCheckBusy}
+                onClick={async () => {
+                  setSyncCheckBusy(true);
+                  const started = performance.now();
+                  try {
+                    const snap = await getDocFromServer(doc(db, 'system_config', 'rgs_platform'));
+                    const latencyMs = Math.max(1, Math.round(performance.now() - started));
+                    setSyncCheckResult({
+                      ok: true,
+                      latencyMs,
+                      message: snap.exists()
+                        ? `Live Cloud Firestore connected (${latencyMs}ms) — system_config & ${effectiveAdminPlayers.length} member records synced in real time.`
+                        : `Live Cloud Firestore connected (${latencyMs}ms) — ready to publish system settings.`,
+                    });
+                    audioFx.victory();
+                  } catch (err) {
+                    const latencyMs = Math.max(1, Math.round(performance.now() - started));
+                    setSyncCheckResult({
+                      ok: false,
+                      latencyMs,
+                      message:
+                        err instanceof Error
+                          ? err.message
+                          : 'Unable to reach Firestore server right now.',
+                    });
+                    audioFx.error();
+                  } finally {
+                    setSyncCheckBusy(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold disabled:opacity-50"
+              >
+                <Activity className={`w-3.5 h-3.5 ${syncCheckBusy ? 'animate-pulse' : ''}`} />
+                <span>{syncCheckBusy ? 'Checking Live Server...' : 'Test Live Cloud Sync'}</span>
+              </button>
+            </div>
+
+            {syncCheckResult && (
+              <div
+                className={`p-3 rounded-xl border font-semibold ${
+                  syncCheckResult.ok
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+                    : 'bg-rose-500/10 border-rose-500/30 text-rose-500'
+                }`}
+              >
+                {syncCheckResult.message}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
+                <div className="text-[11px] font-bold text-slate-500">Firebase Project &amp; DB</div>
+                <div className="font-mono-num font-extrabold truncate">
+                  {firebaseConfig.projectId}
+                </div>
+                <div className="text-[11px] text-slate-500 font-mono-num truncate">
+                  DB: {(firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId || '(default)'}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
+                <div className="text-[11px] font-bold text-slate-500">Current Domain Hostname</div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono-num font-extrabold truncate">
+                    {typeof window !== 'undefined' ? window.location.hostname : 'localhost'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+                      if (!host) return;
+                      copyToClipboard(host);
+                      setCopiedKey('live_host');
+                      window.setTimeout(() => setCopiedKey(''), 1800);
+                    }}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 font-bold shrink-0"
+                  >
+                    {copiedKey === 'live_host' ? (
+                      <Check className="w-3 h-3 text-emerald-500" />
+                    ) : (
+                      <Copy className="w-3 h-3" />
+                    )}
+                    <span>{copiedKey === 'live_host' ? 'Copied' : 'Copy'}</span>
+                  </button>
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  {typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io')
+                    ? 'Running on Live GitHub Pages'
+                    : 'Preview / Local Origin'}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
+                <div className="text-[11px] font-bold text-slate-500">Google Sheets Auto-Sync</div>
+                <div className="font-extrabold">
+                  {sysDraft.registrationSheetId || systemConfig?.registrationSheetId
+                    ? getWorkspaceToken()
+                      ? 'Workspace Connected (Live Sync Ready)'
+                      : 'Sheet Linked — Authorize Workspace in Browser'
+                    : 'Not Linked Yet (Use Users Sheet Tab)'}
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  Uses isolated OAuth so Admin login stays active.
+                </div>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-800 dark:text-amber-300 space-y-1">
+              <div className="font-extrabold">External Console Checklist (Verify Once):</div>
+              <div>
+                1. <strong>Firebase Console:</strong> Authentication → Sign-in method → enable <strong>Email/Password</strong>, and Authentication → Settings → Authorized domains → add <code>&lt;username&gt;.github.io</code>.
+              </div>
+              <div>
+                2. <strong>GitHub Repository:</strong> Settings → Pages → Source set to <strong>GitHub Actions</strong> or branch <strong>main /docs</strong>.
+              </div>
+            </div>
           </section>
 
           {/* Support & Contact Us Inquiries Inbox */}

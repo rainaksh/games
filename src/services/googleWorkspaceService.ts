@@ -1,5 +1,14 @@
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
-import { auth } from '../firebase/firebaseClient';
+import { getApps, initializeApp } from 'firebase/app';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import firebaseConfig from '../../firebase-applet-config.json';
+
+const WORKSPACE_OAUTH_APP_NAME = 'rgs_workspace_oauth';
+
+function getWorkspaceOAuthAuth() {
+  const existing = getApps().find((a) => a.name === WORKSPACE_OAUTH_APP_NAME);
+  const workspaceApp = existing || initializeApp(firebaseConfig, WORKSPACE_OAUTH_APP_NAME);
+  return getAuth(workspaceApp);
+}
 
 export const WORKSPACE_SCOPES: string[] = [
   // Drive & Picker
@@ -143,15 +152,21 @@ export async function connectGoogleWorkspace(): Promise<{
     provider.addScope(scope);
   }
 
-  const result = await signInWithPopup(auth, provider);
-  const credential = GoogleAuthProvider.credentialFromResult(result);
-  const token = credential?.accessToken || null;
-  if (!token) {
-    throw new Error('Google did not return a Workspace access token. Please try again.');
+  // Always authorize via isolated secondary Firebase Auth app so primary Email/Password or RAINAKSH Admin session is never replaced
+  const workspaceAuth = getWorkspaceOAuthAuth();
+  try {
+    const result = await signInWithPopup(workspaceAuth, provider);
+    const credential = GoogleAuthProvider.credentialFromResult(result);
+    const token = credential?.accessToken || null;
+    if (!token) {
+      throw new Error('Google did not return a Workspace access token. Please try again.');
+    }
+    cachedWorkspaceToken = token;
+    cachedWorkspaceEmail = result.user?.email || null;
+    return { token, email: cachedWorkspaceEmail };
+  } finally {
+    await signOut(workspaceAuth).catch(() => undefined);
   }
-  cachedWorkspaceToken = token;
-  cachedWorkspaceEmail = result.user?.email || null;
-  return { token, email: cachedWorkspaceEmail };
 }
 
 function requireToken(): string {

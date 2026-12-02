@@ -18,8 +18,9 @@ This repository is pre-configured so pushing to `main` (or `master`) goes live c
 1. Run `npm run build:docs` before committing (a compiled `docs/` bundle is already included).
 2. In GitHub **Settings → Pages → Build and deployment**, set **Source** to **Deploy from a branch**, select **`main`** and folder **`/docs`**, and save.
 
-> **Important for Google Sign-In on Live Site:**  
-> In **Firebase Console → Authentication → Settings → Authorized domains**, add `<your-github-username>.github.io` (and any custom domain) so Google Login works on your live GitHub Pages URL.
+> **Important Firebase Settings for Live GitHub Pages:**  
+> 1. In **Firebase Console → Authentication → Sign-in method**, ensure **Email/Password** is **Enabled (ON)** so member registration, User ID/Email login, and `RAINAKSH` Admin unlock work live.  
+> 2. In **Firebase Console → Authentication → Settings → Authorized domains**, add `<your-github-username>.github.io` (and any custom domain) so live web auth and Admin Google Sheets sync popups run seamlessly.
 
 ---
 

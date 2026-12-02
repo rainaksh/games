@@ -18,7 +18,7 @@ import {
   deleteField,
 } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
-import { db, handleFirestoreError, OperationType } from './firebaseClient';
+import { auth, db, handleFirestoreError, OperationType } from './firebaseClient';
 import {
   AvatarConfig,
   computeLevelFromExp,
@@ -1172,11 +1172,23 @@ export async function syncEncryptedProfile(profile: PlayerProfile, prefs: Notifi
   const path = `users_private/${profile.uid}`;
   try {
     const encryptedSyncBlob = await encryptProfileSnapshot(profile.uid, profile);
-    await updateDoc(doc(db, 'users_private', profile.uid), {
-      notificationPrefs: prefs,
-      encryptedSyncBlob: encryptedSyncBlob.slice(0, 7900),
-      updatedAt: serverTimestamp(),
-    });
+    const privRef = doc(db, 'users_private', profile.uid);
+    const privSnap = await getDoc(privRef).catch(() => null);
+    const existing = privSnap?.exists() ? (privSnap.data() as Record<string, unknown>) : {};
+    await setDoc(
+      privRef,
+      {
+        uid: profile.uid,
+        email:
+          typeof existing.email === 'string'
+            ? existing.email.slice(0, 120)
+            : (auth.currentUser?.email || '').slice(0, 120),
+        notificationPrefs: prefs,
+        encryptedSyncBlob: encryptedSyncBlob.slice(0, 7900),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
     saveOfflineProfileCache(profile.uid, profile);
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, path);
@@ -2376,8 +2388,12 @@ export async function requestPlanUpgrade(
   try {
     await runTransaction(db, async (tx) => {
       const playerRef = doc(db, 'players', player.uid);
-      const playerSnap = await tx.get(playerRef);
-      const pSnap = await tx.get(doc(db, 'unique_handles', phoneKey));
+      const privRef = doc(db, 'users_private', player.uid);
+      const [playerSnap, privSnap, pSnap] = await Promise.all([
+        tx.get(playerRef),
+        tx.get(privRef),
+        tx.get(doc(db, 'unique_handles', phoneKey)),
+      ]);
       if (pSnap.exists() && pSnap.data().ownerUid !== player.uid) {
         throw new Error('PHONE_TAKEN');
       }
@@ -2414,13 +2430,31 @@ export async function requestPlanUpgrade(
         updatedAt: serverTimestamp(),
       });
 
-      tx.update(doc(db, 'users_private', player.uid), {
-        phone: cleanPhone,
-        upiAddress: cleanUpi,
-        paymentRef: cleanRef,
-        sponsorInput: player.sponsorId || resolvedSponsor?.sponsorCode || cleanSponsor,
-        updatedAt: serverTimestamp(),
-      });
+      const existingPriv = privSnap.exists() ? (privSnap.data() as Record<string, unknown>) : {};
+      tx.set(
+        privRef,
+        {
+          uid: player.uid,
+          email:
+            typeof existingPriv.email === 'string'
+              ? existingPriv.email.slice(0, 120)
+              : (priv?.email || auth.currentUser?.email || '').slice(0, 120),
+          notificationPrefs:
+            existingPriv.notificationPrefs && typeof existingPriv.notificationPrefs === 'object'
+              ? existingPriv.notificationPrefs
+              : DEFAULT_NOTIFICATION_PREFS,
+          encryptedSyncBlob:
+            typeof existingPriv.encryptedSyncBlob === 'string'
+              ? existingPriv.encryptedSyncBlob.slice(0, 7900)
+              : '',
+          phone: cleanPhone,
+          upiAddress: cleanUpi,
+          paymentRef: cleanRef,
+          sponsorInput: player.sponsorId || resolvedSponsor?.sponsorCode || cleanSponsor,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
     });
 
     return { ok: true };
@@ -2450,11 +2484,15 @@ export async function saveFullProfileAndContactDetails(
   }
 
   try {
+    const privRef = doc(db, 'users_private', player.uid);
     if (cleanPhone) {
       const phoneKey = await computeContactHandleKey('phoneHash', cleanPhone);
       const oldPhoneKey = priv?.phone ? await computeContactHandleKey('phoneHash', priv.phone) : '';
       await runTransaction(db, async (tx) => {
-        const pSnap = await tx.get(doc(db, 'unique_handles', phoneKey));
+        const [privSnap, pSnap] = await Promise.all([
+          tx.get(privRef),
+          tx.get(doc(db, 'unique_handles', phoneKey)),
+        ]);
         if (pSnap.exists() && pSnap.data().ownerUid !== player.uid) {
           throw new Error('PHONE_TAKEN');
         }
@@ -2472,19 +2510,56 @@ export async function saveFullProfileAndContactDetails(
             createdAt: serverTimestamp(),
           });
         }
-        tx.update(doc(db, 'users_private', player.uid), {
-          phone: cleanPhone,
+        const existingPriv = privSnap.exists() ? (privSnap.data() as Record<string, unknown>) : {};
+        tx.set(
+          privRef,
+          {
+            uid: player.uid,
+            email:
+              typeof existingPriv.email === 'string'
+                ? existingPriv.email.slice(0, 120)
+                : (priv?.email || auth.currentUser?.email || '').slice(0, 120),
+            notificationPrefs:
+              existingPriv.notificationPrefs && typeof existingPriv.notificationPrefs === 'object'
+                ? existingPriv.notificationPrefs
+                : DEFAULT_NOTIFICATION_PREFS,
+            encryptedSyncBlob:
+              typeof existingPriv.encryptedSyncBlob === 'string'
+                ? existingPriv.encryptedSyncBlob.slice(0, 7900)
+                : '',
+            phone: cleanPhone,
+            upiAddress: cleanUpi,
+            cityState: cleanCity,
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+      });
+    } else {
+      const privSnap = await getDoc(privRef).catch(() => null);
+      const existingPriv = privSnap?.exists() ? (privSnap.data() as Record<string, unknown>) : {};
+      await setDoc(
+        privRef,
+        {
+          uid: player.uid,
+          email:
+            typeof existingPriv.email === 'string'
+              ? existingPriv.email.slice(0, 120)
+              : (priv?.email || auth.currentUser?.email || '').slice(0, 120),
+          notificationPrefs:
+            existingPriv.notificationPrefs && typeof existingPriv.notificationPrefs === 'object'
+              ? existingPriv.notificationPrefs
+              : DEFAULT_NOTIFICATION_PREFS,
+          encryptedSyncBlob:
+            typeof existingPriv.encryptedSyncBlob === 'string'
+              ? existingPriv.encryptedSyncBlob.slice(0, 7900)
+              : '',
           upiAddress: cleanUpi,
           cityState: cleanCity,
           updatedAt: serverTimestamp(),
-        });
-      });
-    } else {
-      await updateDoc(doc(db, 'users_private', player.uid), {
-        upiAddress: cleanUpi,
-        cityState: cleanCity,
-        updatedAt: serverTimestamp(),
-      });
+        },
+        { merge: true }
+      );
     }
     return { ok: true };
   } catch (err) {

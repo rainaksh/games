@@ -1132,19 +1132,59 @@ export async function adminCreateDemoUserProfile(params: {
   try {
     const code = await runTransaction(db, async (tx) => {
       const cSnap = await tx.get(counterRef);
-      const nextSeq = cSnap.exists() ? (cSnap.data().nextSeq as number) + 1 : 1;
+      const rawSeq = cSnap.exists() ? cSnap.data().nextSeq : 0;
+      const counterHasValidSeq =
+        cSnap.exists() && typeof rawSeq === 'number' && Number.isInteger(rawSeq) && rawSeq >= 1;
+      const nextSeq = cSnap.exists()
+        ? counterHasValidSeq
+          ? rawSeq + 1
+          : Math.max(100, Math.floor(Date.now() % 90000))
+        : 1;
       const seqPadded = nextSeq < 10 ? `0${nextSeq}` : `${nextSeq}`;
-      const playerCode = `DEMO${seqPadded}${Math.floor(10 + Math.random() * 89)}`.slice(0, 16);
-      const roomId = String(500000 + nextSeq * 19 + Math.floor(Math.random() * 9));
       const uLower = cleanUser.toLowerCase();
 
       const uSnap = await tx.get(doc(db, 'unique_handles', uLower));
       if (uSnap.exists()) throw new Error('USERNAME_TAKEN');
 
-      if (cSnap.exists()) {
-        tx.update(counterRef, { nextSeq, updatedAt: serverTimestamp() });
-      } else {
+      let playerCode = `DEMO${seqPadded}${Math.floor(10 + Math.random() * 89)}`.slice(0, 16);
+      let codeFree = false;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const cand =
+          attempt === 0
+            ? playerCode
+            : `DEMO${nextSeq}${Math.floor(100 + Math.random() * 899)}`.slice(0, 16);
+        if (cand.toLowerCase() === uLower) continue;
+        const cHandleSnap = await tx.get(doc(db, 'unique_handles', cand.toLowerCase()));
+        if (!cHandleSnap.exists()) {
+          playerCode = cand;
+          codeFree = true;
+          break;
+        }
+      }
+      if (!codeFree) {
+        throw new Error('Unable to allocate a unique Demo Player ID. Please retry.');
+      }
+
+      let roomId = String(500000 + (nextSeq % 40000) * 19 + Math.floor(Math.random() * 9));
+      let roomFree = false;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const candRoom = String(500000 + (nextSeq % 40000) * 19 + attempt * 17).slice(0, 8);
+        if (candRoom === uLower || candRoom === playerCode.toLowerCase()) continue;
+        const rHandleSnap = await tx.get(doc(db, 'unique_handles', candRoom));
+        if (!rHandleSnap.exists()) {
+          roomId = candRoom;
+          roomFree = true;
+          break;
+        }
+      }
+      if (!roomFree) {
+        throw new Error('Unable to allocate a unique Demo Room ID. Please retry.');
+      }
+
+      if (!cSnap.exists()) {
         tx.set(counterRef, { nextSeq: 1, updatedAt: serverTimestamp() });
+      } else if (counterHasValidSeq) {
+        tx.set(counterRef, { nextSeq, updatedAt: serverTimestamp() });
       }
 
       tx.set(doc(db, 'unique_handles', playerCode.toLowerCase()), {
