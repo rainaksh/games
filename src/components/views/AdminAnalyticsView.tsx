@@ -124,6 +124,7 @@ interface AdminAnalyticsViewProps {
   notifPrefs: NotificationPrefs;
   onUpdatePrefs: (prefs: NotificationPrefs) => void;
   systemConfig?: RgsSystemConfig;
+  onUnlockAdmin?: (password: string) => Promise<{ ok: boolean; error?: string }>;
 }
 
 type AdminSectionTab = 'approvals' | 'users' | 'profiles_slider' | 'system' | 'vault_analytics';
@@ -190,8 +191,13 @@ export const AdminAnalyticsView: React.FC<AdminAnalyticsViewProps> = ({
   notifPrefs,
   onUpdatePrefs,
   systemConfig,
+  onUnlockAdmin,
 }) => {
   const [adminTab, setAdminTab] = useState<AdminSectionTab>('approvals');
+  const [unlockPassInput, setUnlockPassInput] = useState('');
+  const [showUnlockPass, setShowUnlockPass] = useState(false);
+  const [unlockBusy, setUnlockBusy] = useState(false);
+  const [unlockError, setUnlockError] = useState('');
   const [reports, setReports] = useState<ModerationReport[]>([]);
   const [flaggedMoments, setFlaggedMoments] = useState<MomentPost[]>([]);
   const [vaultEntries, setVaultEntries] = useState<Record<string, AdminAccountVaultEntry>>({});
@@ -3485,8 +3491,67 @@ export const AdminAnalyticsView: React.FC<AdminAnalyticsViewProps> = ({
           </section>
         </div>
       ) : (
-        <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-500">
-          Moderation tools and the ranked credential vault are restricted to verified RAINAKSH GAMING SYSTEM (RGS) administrators.
+        <div className="p-5 rounded-2xl border border-amber-500/35 bg-white dark:bg-slate-900 space-y-3 text-xs">
+          <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-extrabold text-sm">
+            <Lock className="w-4 h-4 shrink-0" />
+            <span>Admin Panel Password Required</span>
+          </div>
+          <p className="text-slate-600 dark:text-slate-300">
+            Enter the Admin Password to unlock the RAINAKSH GAMING SYSTEM (RGS) Admin Control Panel.
+          </p>
+          {onUnlockAdmin && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (unlockBusy) return;
+                setUnlockError('');
+                setUnlockBusy(true);
+                try {
+                  const res = await onUnlockAdmin(unlockPassInput);
+                  if (!res.ok) {
+                    setUnlockError(res.error || 'Incorrect Admin Password.');
+                  } else {
+                    setUnlockPassInput('');
+                  }
+                } finally {
+                  setUnlockBusy(false);
+                }
+              }}
+              className="flex flex-col sm:flex-row gap-2 max-w-md"
+            >
+              <div className="relative flex-1">
+                <input
+                  required
+                  type={showUnlockPass ? 'text' : 'password'}
+                  value={unlockPassInput}
+                  onChange={(e) => {
+                    setUnlockPassInput(e.target.value);
+                    if (unlockError) setUnlockError('');
+                  }}
+                  placeholder="Enter Admin Password"
+                  className="w-full pl-3 pr-9 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm font-mono-num"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowUnlockPass((v) => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  aria-label={showUnlockPass ? 'Hide password' : 'Show password'}
+                >
+                  {showUnlockPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              <button
+                type="submit"
+                disabled={unlockBusy}
+                className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs disabled:opacity-50"
+              >
+                {unlockBusy ? 'Unlocking...' : 'Unlock Admin Panel'}
+              </button>
+            </form>
+          )}
+          {unlockError && (
+            <div className="text-rose-500 font-semibold">{unlockError}</div>
+          )}
         </div>
       )}
         </>

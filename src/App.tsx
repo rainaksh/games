@@ -1,9 +1,6 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  getRedirectResult,
   onAuthStateChanged,
-  signInWithPopup,
-  signInWithRedirect,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -42,7 +39,6 @@ import {
 import {
   auth,
   db,
-  googleProvider,
   handleFirestoreError,
   isValidFirestoreId,
   OperationType,
@@ -57,9 +53,12 @@ import {
 import {
   clearIncompleteRegDraft,
   loadIncompleteRegDraft,
+  loginWithPasswordCredentials,
+  registerWithPasswordCredentials,
   saveIncompleteRegDraft,
   subscribePromoSlides,
   syncRegistrationDraftToFirestore,
+  unlockAdminWithPassword,
 } from './firebase/authPortalService';
 import {
   getOrCreateLocalDeviceId,
@@ -83,6 +82,7 @@ import {
   PlayerNotification,
   PlayerPrivateInfo,
   PlayerProfile,
+  RGS_ADMIN_AUTH_EMAIL,
   RGS_PLANS_CATALOG,
   RgsPlanId,
   RgsSystemConfig,
@@ -169,30 +169,49 @@ type NavTab =
   | 'profile'
   | 'analytics';
 
-const ADMIN_REDIRECT_SESSION_KEY = 'rgs_pending_admin_redirect';
+const ADMIN_UNLOCK_SESSION_KEY = 'rgs_admin_unlocked';
 
 function formatReadableAuthError(err: unknown, fallback: string): string {
   const code = (err as { code?: string })?.code || '';
-  if (code === 'auth/popup-blocked') {
-    return 'Browser blocked the Google sign-in popup. Please allow popups for this site or use Full-Page Google Redirect below.';
+  if (code === 'auth/operation-not-allowed') {
+    return 'Email/Password sign-in provider needs to be enabled in Firebase Authentication Console (Authentication → Sign-in method → Email/Password → Enable).';
   }
-  if (code === 'auth/popup-closed-by-user') {
-    return 'Google sign-in popup was closed before finishing. Please try again.';
+  if (
+    code === 'auth/invalid-credential' ||
+    code === 'auth/wrong-password' ||
+    code === 'auth/user-not-found'
+  ) {
+    return 'User ID, Email, or Password does not match your registration details.';
   }
-  if (code === 'auth/cancelled-popup-request') {
-    return 'Sign-in request was superseded. Please click Sign In once and complete the Google prompt.';
+  if (code === 'auth/email-already-in-use') {
+    return 'This Email Address is already registered. Please log in with your registered Email & Password.';
   }
-  if (code === 'auth/unauthorized-domain') {
-    return 'This preview URL needs to be authorized in Firebase Auth Authorized Domains to complete Google sign-in.';
+  if (code === 'auth/weak-password') {
+    return 'Password must be at least 6 characters long.';
   }
-  if (code === 'auth/operation-not-supported-in-this-environment') {
-    return 'Google popup is not supported inside this embedded frame. Please open in a browser tab or allow popups.';
+  if (code === 'auth/invalid-email') {
+    return 'Please enter a valid Email Address.';
+  }
+  if (code === 'auth/too-many-requests') {
+    return 'Too many attempts. Please wait a moment and try again.';
   }
   if (code === 'auth/network-request-failed') {
     return 'Network request failed. Check your internet connection and try again.';
   }
 
   const rawMsg = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  if (rawMsg === 'CODE_TAKEN') {
+    return 'That User ID is already registered. Please choose another ID or leave blank.';
+  }
+  if (rawMsg === 'USERNAME_TAKEN') {
+    return 'That Username is already taken. Please pick another Username.';
+  }
+  if (rawMsg === 'PHONE_TAKEN') {
+    return 'This Mobile Number is already registered to another RGS account.';
+  }
+  if (rawMsg === 'EMAIL_TAKEN') {
+    return 'This Email Address is already registered. Please log in instead.';
+  }
   if (rawMsg.trim().startsWith('{')) {
     try {
       const parsed = JSON.parse(rawMsg) as { error?: string; path?: string };
@@ -274,11 +293,15 @@ export const App: React.FC = () => {
   const restoredPlayerPrefsUidRef = useRef<string>('');
   const restoredPrivPrefsUidRef = useRef<string>('');
   const loginGraceUntilRef = useRef<number>(0);
-  const pendingGoogleRegPromiseRef = useRef<Promise<void> | null>(null);
+  const pendingPasswordRegPromiseRef = useRef<Promise<void> | null>(null);
 
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [signInError, setSignInError] = useState('');
   const [selectedGatewayPlan, setSelectedGatewayPlan] = useState<RgsPlanId>('free_gaming');
+  const [adminUnlocked, setAdminUnlocked] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.sessionStorage.getItem(ADMIN_UNLOCK_SESSION_KEY) === '1';
+  });
   const [pendingAdminRedirect, setPendingAdminRedirect] = useState(false);
   const [pendingSponsor, setPendingSponsor] = useState(() => {
     if (typeof window === 'undefined') return '';
@@ -351,6 +374,10 @@ export const App: React.FC = () => {
       setAuthUser(user);
       if (!user) {
         clearWorkspaceToken();
+        if (typeof window !== 'undefined') {
+          window.sessionStorage.removeItem(ADMIN_UNLOCK_SESSION_KEY);
+        }
+        setAdminUnlocked(false);
         setPlayer(null);
         setPrivateInfo(null);
         setDeviceSessions([]);
@@ -366,9 +393,22 @@ export const App: React.FC = () => {
       }
 
       loginGraceUntilRef.current = Date.now() + 5000;
-      if (pendingGoogleRegPromiseRef.current) {
-        await pendingGoogleRegPromiseRef.current.catch(() => undefined);
+      if (pendingPasswordRegPromiseRef.current) {
+        await pendingPasswordRegPromiseRef.current.catch(() => undefined);
       }
+
+      // Enforce complete Google Login removal: clear any lingering legacy Google-only Auth session
+      const hasPasswordAuth = user.providerData?.some((p) => p?.providerId === 'password');
+      if (!hasPasswordAuth) {
+        await signOut(auth).catch(() => undefined);
+        setAuthUser(null);
+        setPlayer(null);
+        setPrivateInfo(null);
+        setSignInError('Please sign in with your registered User ID / Email & Password.');
+        setAuthReady(true);
+        return;
+      }
+
       const unsyncedDraft = loadIncompleteRegDraft(user.uid);
       const cached = loadOfflineProfileCache(user.uid);
       if (cached) setPlayer(cached);
@@ -419,30 +459,6 @@ export const App: React.FC = () => {
     });
     return restore;
   }, [pendingSponsor]);
-
-  // Complete any Google OAuth redirect login (when browser falls back from popup)
-  useEffect(() => {
-    getRedirectResult(auth)
-      .then((res) => {
-        if (res?.user) {
-          const wasAdmin =
-            typeof window !== 'undefined' &&
-            window.sessionStorage.getItem(ADMIN_REDIRECT_SESSION_KEY) === '1';
-          if (wasAdmin) {
-            setPendingAdminRedirect(true);
-            window.sessionStorage.removeItem(ADMIN_REDIRECT_SESSION_KEY);
-          }
-          audioFx.victory();
-        }
-      })
-      .catch((err) => {
-        if (typeof window !== 'undefined') {
-          window.sessionStorage.removeItem(ADMIN_REDIRECT_SESSION_KEY);
-        }
-        setPendingAdminRedirect(false);
-        setSignInError(formatReadableAuthError(err, 'Google redirect sign-in failed.'));
-      });
-  }, []);
 
   // Attach real-time Firestore listeners ONLY once authenticated
   useEffect(() => {
@@ -812,118 +828,133 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleGoogleSignIn = async (asAdmin = false, preferRedirect = false) => {
-    setSignInError('');
-    setPendingAdminRedirect(asAdmin);
-    const inIframe = typeof window !== 'undefined' && window.self !== window.top;
-
-    if (preferRedirect && !inIframe) {
-      try {
-        if (typeof window !== 'undefined') {
-          window.sessionStorage.setItem(ADMIN_REDIRECT_SESSION_KEY, asAdmin ? '1' : '0');
-        }
-        await signInWithRedirect(auth, googleProvider);
-        return;
-      } catch (err) {
-        setPendingAdminRedirect(false);
-        setSignInError(formatReadableAuthError(err, 'Redirect sign-in failed.'));
-        return;
-      }
-    }
-
-    try {
-      await signInWithPopup(auth, googleProvider);
-      audioFx.victory();
-    } catch (err) {
-      const code = (err as { code?: string })?.code || '';
-      if (
-        !inIframe &&
-        (code === 'auth/popup-blocked' ||
-          code === 'auth/operation-not-supported-in-this-environment')
-      ) {
-        try {
-          if (typeof window !== 'undefined') {
-            window.sessionStorage.setItem(ADMIN_REDIRECT_SESSION_KEY, asAdmin ? '1' : '0');
-          }
-          await signInWithRedirect(auth, googleProvider);
-          return;
-        } catch (redirErr) {
-          setPendingAdminRedirect(false);
-          setSignInError(formatReadableAuthError(redirErr, 'Sign-in cancelled or blocked.'));
-          return;
-        }
-      }
-      setPendingAdminRedirect(false);
-      setSignInError(formatReadableAuthError(err, 'Sign-in cancelled or blocked.'));
-    }
-  };
-
-  const handleGoogleRegisterWithDraft = async (
-    draft: Omit<IncompleteRegistrationDraft, 'uid' | 'authEmail' | 'savedAt'>
+  const handlePasswordLogin = async (
+    identifier: string,
+    password: string
   ): Promise<{ ok: boolean; error?: string }> => {
     setSignInError('');
     setPendingAdminRedirect(false);
-    const inIframe = typeof window !== 'undefined' && window.self !== window.top;
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.removeItem(ADMIN_UNLOCK_SESSION_KEY);
+    }
+    setAdminUnlocked(false);
+
+    try {
+      const res = await loginWithPasswordCredentials(identifier, password);
+      if (!res.ok) {
+        const msg = res.error || 'User ID, Email, or Password does not match.';
+        setSignInError(msg);
+        audioFx.error();
+        return { ok: false, error: msg };
+      }
+      audioFx.victory();
+      return { ok: true };
+    } catch (err) {
+      const msg = formatReadableAuthError(
+        err,
+        'User ID, Email, or Password does not match your registration details.'
+      );
+      setSignInError(msg);
+      audioFx.error();
+      return { ok: false, error: msg };
+    }
+  };
+
+  const handlePasswordRegisterWithDraft = async (
+    draft: Omit<
+      IncompleteRegistrationDraft,
+      'uid' | 'authEmail' | 'passwordHash' | 'passwordSalt' | 'savedAt'
+    >,
+    password: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    setSignInError('');
+    setPendingAdminRedirect(false);
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.removeItem(ADMIN_UNLOCK_SESSION_KEY);
+    }
+    setAdminUnlocked(false);
 
     let releaseRestore!: () => void;
     const gatePromise = new Promise<void>((resolve) => {
       releaseRestore = resolve;
     });
-    pendingGoogleRegPromiseRef.current = gatePromise;
+    pendingPasswordRegPromiseRef.current = gatePromise;
 
     try {
-      const cred = await signInWithPopup(auth, googleProvider);
-      const fullDraft: IncompleteRegistrationDraft = {
-        ...draft,
-        uid: cred.user.uid,
-        authEmail: (cred.user.email || draft.email || '').trim().toLowerCase(),
-        email: (draft.email || cred.user.email || '').trim().toLowerCase(),
-        savedAt: Date.now(),
-      };
-      saveIncompleteRegDraft(fullDraft);
-      const syncedProfile = await syncRegistrationDraftToFirestore(cred.user, fullDraft);
-      setPlayer(syncedProfile);
+      const res = await registerWithPasswordCredentials(draft, password);
+      if (!res.ok || !res.profile) {
+        const msg = res.error || 'Registration could not be completed.';
+        setSignInError(msg);
+        audioFx.error();
+        return { ok: false, error: msg };
+      }
+      setPlayer(res.profile);
       setPendingSyncDraft(null);
-      clearIncompleteRegDraft(cred.user.uid);
       audioFx.victory();
       return { ok: true };
     } catch (err) {
-      const code = (err as { code?: string })?.code || '';
-      if (
-        !inIframe &&
-        (code === 'auth/popup-blocked' ||
-          code === 'auth/operation-not-supported-in-this-environment')
-      ) {
-        try {
-          saveIncompleteRegDraft({
-            ...draft,
-            uid: '',
-            authEmail: draft.email.trim().toLowerCase(),
-            savedAt: Date.now(),
-          });
-          if (typeof window !== 'undefined') {
-            window.sessionStorage.setItem(ADMIN_REDIRECT_SESSION_KEY, '0');
-          }
-          await signInWithRedirect(auth, googleProvider);
-          return { ok: true };
-        } catch (redirErr) {
-          const msg = formatReadableAuthError(redirErr, 'Google registration redirect failed.');
-          setSignInError(msg);
-          return { ok: false, error: msg };
-        }
-      }
-      const msg = formatReadableAuthError(err, 'Google registration could not be completed.');
+      const msg = formatReadableAuthError(err, 'Registration could not be completed.');
       setSignInError(msg);
+      audioFx.error();
       return { ok: false, error: msg };
     } finally {
       releaseRestore();
-      pendingGoogleRegPromiseRef.current = null;
+      pendingPasswordRegPromiseRef.current = null;
+    }
+  };
+
+  const handleAdminPasswordLogin = async (
+    password: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    setSignInError('');
+    try {
+      if (password.trim() !== 'RAINAKSH') {
+        const msg = 'Incorrect Admin Password. Enter RAINAKSH to open the Admin Panel.';
+        setSignInError(msg);
+        audioFx.error();
+        return { ok: false, error: msg };
+      }
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.setItem(ADMIN_UNLOCK_SESSION_KEY, '1');
+      }
+      setAdminUnlocked(true);
+      const res = await unlockAdminWithPassword(password);
+      if (!res.ok) {
+        if (typeof window !== 'undefined') {
+          window.sessionStorage.removeItem(ADMIN_UNLOCK_SESSION_KEY);
+        }
+        setAdminUnlocked(false);
+        const msg = res.error || 'Unable to unlock Admin Panel.';
+        setSignInError(msg);
+        audioFx.error();
+        return { ok: false, error: msg };
+      }
+      setPendingAdminRedirect(true);
+      if (authUser && player) {
+        setActiveRoomId(null);
+        setActiveTab('analytics');
+      }
+      audioFx.victory();
+      return { ok: true };
+    } catch (err) {
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.removeItem(ADMIN_UNLOCK_SESSION_KEY);
+      }
+      setAdminUnlocked(false);
+      const msg = formatReadableAuthError(err, 'Unable to unlock Admin Panel.');
+      setSignInError(msg);
+      audioFx.error();
+      return { ok: false, error: msg };
     }
   };
 
   const handleSignOut = async () => {
     micAudioMonitor.stop();
     clearWorkspaceToken();
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.removeItem(ADMIN_UNLOCK_SESSION_KEY);
+    }
+    setAdminUnlocked(false);
     await signOut(auth);
     autoPromptedCheckInRef.current = false;
     setShowCheckInModal(false);
@@ -973,8 +1004,11 @@ export const App: React.FC = () => {
     }
   };
 
-  const isAdmin =
-    authUser?.email?.toLowerCase() === 'santosh09patidar@gmail.com' || player?.role === 'admin';
+  const isAuthorizedAdminAccount =
+    authUser?.email?.toLowerCase() === RGS_ADMIN_AUTH_EMAIL ||
+    authUser?.email?.toLowerCase() === 'santosh09patidar@gmail.com' ||
+    player?.role === 'admin';
+  const isAdmin = Boolean(adminUnlocked && isAuthorizedAdminAccount);
 
   useEffect(() => {
     if (pendingAdminRedirect && authUser && player) {
@@ -1175,11 +1209,9 @@ export const App: React.FC = () => {
           onClearSignInError={() => setSignInError('')}
           darkMode={darkMode}
           onToggleDarkMode={() => setDarkMode((d) => !d)}
-          onAdminGoogleSignIn={() => handleGoogleSignIn(true, false)}
-          onAdminRedirectSignIn={() => handleGoogleSignIn(true, true)}
-          onMemberGoogleSignIn={() => handleGoogleSignIn(false, false)}
-          onMemberRedirectSignIn={() => handleGoogleSignIn(false, true)}
-          onGoogleRegisterWithDraft={handleGoogleRegisterWithDraft}
+          onPasswordLogin={handlePasswordLogin}
+          onPasswordRegisterWithDraft={handlePasswordRegisterWithDraft}
+          onAdminPasswordLogin={handleAdminPasswordLogin}
         />
       </>
     );
@@ -1799,6 +1831,7 @@ export const App: React.FC = () => {
               notifPrefs={notifPrefs}
               onUpdatePrefs={setNotifPrefs}
               systemConfig={systemConfig}
+              onUnlockAdmin={handleAdminPasswordLogin}
             />
           )}
         </Suspense>

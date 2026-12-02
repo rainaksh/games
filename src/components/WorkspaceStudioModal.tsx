@@ -946,7 +946,7 @@ export const WorkspaceStudioModal: React.FC<WorkspaceStudioModalProps> = ({
           ) : (
             <div className="w-full flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs text-slate-600 dark:text-slate-300">
-                Sign in with Google to authorize Drive, Sheets, Docs, Slides, Tasks, Meet, Forms, Contacts, Classroom &amp; Chat.
+                Authorize Workspace access to sync Drive, Sheets, Docs, Slides, Tasks, Meet, Forms, Contacts, Classroom &amp; Chat.
               </div>
               <button
                 type="button"
@@ -960,7 +960,7 @@ export const WorkspaceStudioModal: React.FC<WorkspaceStudioModalProps> = ({
                   <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z" />
                   <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z" />
                 </svg>
-                {loading ? 'Connecting...' : 'Sign in with Google'}
+                {loading ? 'Connecting...' : 'Authorize Workspace'}
               </button>
             </div>
           )}
@@ -1008,7 +1008,7 @@ export const WorkspaceStudioModal: React.FC<WorkspaceStudioModalProps> = ({
               <UploadCloud className="w-10 h-10 mx-auto text-cyan-500" />
               <div className="font-bold text-sm">Authorize Google Workspace Above</div>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
-                Click &ldquo;Sign in with Google&rdquo; to connect Drive, Sheets, Docs, Slides, Tasks, Meet, Forms, Contacts, Classroom, Chat, and Google Picker directly from your browser.
+                Click &ldquo;Authorize Workspace&rdquo; to connect Drive, Sheets, Docs, Slides, Tasks, Meet, Forms, Contacts, Classroom, Chat, and Google Picker directly from your browser.
               </p>
             </div>
           ) : tab === 'drive' ? (

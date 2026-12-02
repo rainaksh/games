@@ -626,6 +626,8 @@
         "securityQuestion": { "type": "string", "maxLength": 120 },
         "secAnswerHash": { "type": "string", "maxLength": 128 },
         "secAnswerSalt": { "type": "string", "maxLength": 64 },
+        "passwordHash": { "type": "string", "maxLength": 128 },
+        "passwordSalt": { "type": "string", "maxLength": 64 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["key", "kind", "uid", "authEmail", "playerCode", "username", "securityQuestion", "secAnswerHash", "secAnswerSalt", "updatedAt"]

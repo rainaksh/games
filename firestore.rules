@@ -29,6 +29,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSignedIn() && (
+        request.auth.token.email == 'admin.rainaksh@rgs.system' ||
         request.auth.token.email == 'santosh09patidar@gmail.com' ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
         (exists(/databases/$(database)/documents/players/$(request.auth.uid)) &&
@@ -246,7 +247,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'key', 'kind', 'uid', 'authEmail', 'playerCode', 'username',
-          'securityQuestion', 'secAnswerHash', 'secAnswerSalt', 'updatedAt'
+          'securityQuestion', 'secAnswerHash', 'secAnswerSalt',
+          'passwordHash', 'passwordSalt', 'updatedAt'
         ])
         && isValidId(data.key)
         && data.kind in ['code', 'username', 'phone', 'email']
@@ -257,6 +259,8 @@ service cloud.firestore {
         && isStringBounded(data.securityQuestion, 0, 120)
         && isStringBounded(data.secAnswerHash, 0, 128)
         && isStringBounded(data.secAnswerSalt, 0, 64)
+        && (!('passwordHash' in data) || isStringBounded(data.passwordHash, 0, 128))
+        && (!('passwordSalt' in data) || isStringBounded(data.passwordSalt, 0, 64))
         && data.updatedAt is timestamp;
     }
 

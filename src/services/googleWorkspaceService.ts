@@ -156,7 +156,7 @@ export async function connectGoogleWorkspace(): Promise<{
 
 function requireToken(): string {
   if (!cachedWorkspaceToken) {
-    throw new Error('Google Workspace is not connected. Click "Sign in with Google" first.');
+    throw new Error('Google Workspace is not connected. Click "Authorize Workspace" first.');
   }
   return cachedWorkspaceToken;
 }

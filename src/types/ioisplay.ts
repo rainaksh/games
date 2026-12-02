@@ -2,6 +2,7 @@ export const PLAYER_CODE_REGEX = /^[A-Z0-9]{4,16}$/;
 export const USERNAME_REGEX = /^[a-zA-Z0-9]{3,16}$/;
 export const ROOM_ID_REGEX = /^[0-9]{5,8}$/;
 export const GUILD_ID_REGEX = /^[A-Z0-9]{4,12}$/;
+export const RGS_ADMIN_AUTH_EMAIL = 'admin.rainaksh@rgs.system';
 
 import { RGS_MEDIA } from '../assets/mediaCatalog';
 
@@ -1825,6 +1826,8 @@ export interface AuthLookupRecord {
   securityQuestion: string;
   secAnswerHash: string;
   secAnswerSalt: string;
+  passwordHash?: string;
+  passwordSalt?: string;
   updatedAt?: unknown;
 }
 
@@ -1845,6 +1848,8 @@ export interface IncompleteRegistrationDraft {
   securityQuestion: string;
   secAnswerHash: string;
   secAnswerSalt: string;
+  passwordHash?: string;
+  passwordSalt?: string;
   savedAt: number;
 }
 

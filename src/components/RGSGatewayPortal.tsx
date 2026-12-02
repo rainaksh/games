@@ -9,12 +9,15 @@ import {
   ChevronRight,
   Copy,
   Crown,
+  Eye,
+  EyeOff,
   FileText,
   Gamepad2,
   HelpCircle,
   KeyRound,
   Keyboard,
   Loader2,
+  Lock,
   LogIn,
   Megaphone,
   Mic,
@@ -71,13 +74,18 @@ interface RGSGatewayPortalProps {
   onClearSignInError?: () => void;
   darkMode: boolean;
   onToggleDarkMode: () => void;
-  onAdminGoogleSignIn: () => Promise<void> | void;
-  onAdminRedirectSignIn?: () => Promise<void> | void;
-  onMemberGoogleSignIn?: () => Promise<void> | void;
-  onMemberRedirectSignIn?: () => Promise<void> | void;
-  onGoogleRegisterWithDraft?: (
-    draft: Omit<IncompleteRegistrationDraft, 'uid' | 'authEmail' | 'savedAt'>
+  onPasswordLogin: (
+    identifier: string,
+    password: string
   ) => Promise<{ ok: boolean; error?: string }>;
+  onPasswordRegisterWithDraft: (
+    draft: Omit<
+      IncompleteRegistrationDraft,
+      'uid' | 'authEmail' | 'passwordHash' | 'passwordSalt' | 'savedAt'
+    >,
+    password: string
+  ) => Promise<{ ok: boolean; error?: string }>;
+  onAdminPasswordLogin: (password: string) => Promise<{ ok: boolean; error?: string }>;
 }
 
 type ActiveModal =
@@ -121,11 +129,9 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
   onClearSignInError,
   darkMode,
   onToggleDarkMode,
-  onAdminGoogleSignIn,
-  onAdminRedirectSignIn,
-  onMemberGoogleSignIn,
-  onMemberRedirectSignIn,
-  onGoogleRegisterWithDraft,
+  onPasswordLogin,
+  onPasswordRegisterWithDraft,
+  onAdminPasswordLogin,
 }) => {
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
   const [promoDismissed, setPromoDismissed] = useState(false);
@@ -138,6 +144,10 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
   const [selectedMoreId, setSelectedMoreId] = useState<MoreSectionId>('plans');
 
   // Login state
+  const [loginIdentifier, setLoginIdentifier] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPass, setShowLoginPass] = useState(false);
+  const [loginError, setLoginError] = useState('');
   const [loginBusy, setLoginBusy] = useState(false);
 
   // Forgot / Recovery state
@@ -151,6 +161,9 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
   // Registration form state
   const [customPlayerCode, setCustomPlayerCode] = useState('');
   const [regUsername, setRegUsername] = useState('');
+  const [regPassword, setRegPassword] = useState('');
+  const [regConfirmPassword, setRegConfirmPassword] = useState('');
+  const [showRegPass, setShowRegPass] = useState(false);
   const [regFullName, setRegFullName] = useState('');
   const [regPhone, setRegPhone] = useState('');
   const [regEmail, setRegEmail] = useState('');
@@ -177,6 +190,9 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
   const [copiedUpi, setCopiedUpi] = useState(false);
 
   // Admin modal state
+  const [adminPassword, setAdminPassword] = useState('');
+  const [showAdminPass, setShowAdminPass] = useState(false);
+  const [adminError, setAdminError] = useState('');
   const [adminBusy, setAdminBusy] = useState(false);
 
   // Show Home Promo Slider Popup ONLY on Home screen AND ONLY when >= 1 uploaded photo exists
@@ -286,10 +302,57 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
       setRecoveryVerified(true);
       setRecoveryFeedback({
         ok: true,
-        text: `Verified! Your permanent RGS User ID is ${recoveryRecord.playerCode}, Username is @${recoveryRecord.username}, and linked Google Email is ${recoveryRecord.authEmail}.`,
+        text: `Verified! Your permanent RGS User ID is ${recoveryRecord.playerCode}, Username is @${recoveryRecord.username}, and Registered Email is ${recoveryRecord.authEmail}.`,
       });
     } finally {
       setRecoveryBusy(false);
+    }
+  };
+
+  const handleMemberLoginSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loginBusy) return;
+    setLoginError('');
+    onClearSignInError?.();
+
+    const cleanId = loginIdentifier.trim();
+    if (!cleanId) {
+      setLoginError('Enter your registered User ID, Email, Username, or Mobile Number.');
+      return;
+    }
+    if (!loginPassword) {
+      setLoginError('Enter your account Password.');
+      return;
+    }
+
+    setLoginBusy(true);
+    try {
+      const res = await onPasswordLogin(cleanId, loginPassword);
+      if (!res.ok) {
+        setLoginError(res.error || 'User ID, Email, or Password does not match.');
+      }
+    } finally {
+      setLoginBusy(false);
+    }
+  };
+
+  const handleAdminPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (adminBusy) return;
+    setAdminError('');
+    onClearSignInError?.();
+    if (!adminPassword.trim()) {
+      setAdminError('Enter the Admin Password to unlock the Admin Panel.');
+      return;
+    }
+    setAdminBusy(true);
+    try {
+      const res = await onAdminPasswordLogin(adminPassword);
+      if (!res.ok) {
+        setAdminError(res.error || 'Incorrect Admin Password.');
+      }
+    } finally {
+      setAdminBusy(false);
     }
   };
 
@@ -304,6 +367,14 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
       setRegError('Username must be 3–16 letters/numbers with no spaces.');
       return;
     }
+    if (regPassword.length < 6) {
+      setRegError('Password must be at least 6 characters.');
+      return;
+    }
+    if (regPassword !== regConfirmPassword) {
+      setRegError('Password and Confirm Password do not match.');
+      return;
+    }
     if (regSecAnswer.trim().length < 2) {
       setRegError('Please provide an answer to your Security Question (used if you forget your RGS ID).');
       return;
@@ -314,11 +385,11 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
 
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await handleCompleteRegistrationWithGoogle();
+    await handleCompletePasswordRegistration();
   };
 
-  const handleCompleteRegistrationWithGoogle = async () => {
-    if (!onGoogleRegisterWithDraft || regBusy) return;
+  const handleCompletePasswordRegistration = async () => {
+    if (regBusy) return;
     setRegError('');
 
     const cleanCode = customPlayerCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -344,6 +415,14 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
     }
     if (!USERNAME_REGEX.test(cleanUsername)) {
       setRegError('Username must be 3–16 alphanumeric characters with no spaces (check Step 1).');
+      return;
+    }
+    if (regPassword.length < 6) {
+      setRegError('Password must be at least 6 characters (check Step 1).');
+      return;
+    }
+    if (regPassword !== regConfirmPassword) {
+      setRegError('Password and Confirm Password do not match (check Step 1).');
       return;
     }
     if (cleanName.length < 2) {
@@ -397,22 +476,25 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
       }
 
       const secHash = await hashPasswordPBKDF2(regSecAnswer.trim().toLowerCase());
-      const res = await onGoogleRegisterWithDraft({
-        playerCode: cleanCode,
-        username: cleanUsername,
-        fullName: cleanName,
-        phone: cleanPhone,
-        email: cleanEmail,
-        gender: regGender,
-        cityState: regCityState,
-        planId: activePlanId,
-        sponsorInput: cleanSponsor,
-        upiAddress: cleanUpi,
-        paymentRef: cleanPayRef,
-        securityQuestion: regSecQuestion,
-        secAnswerHash: secHash.hashHex,
-        secAnswerSalt: secHash.saltHex,
-      });
+      const res = await onPasswordRegisterWithDraft(
+        {
+          playerCode: cleanCode,
+          username: cleanUsername,
+          fullName: cleanName,
+          phone: cleanPhone,
+          email: cleanEmail,
+          gender: regGender,
+          cityState: regCityState,
+          planId: activePlanId,
+          sponsorInput: cleanSponsor,
+          upiAddress: cleanUpi,
+          paymentRef: cleanPayRef,
+          securityQuestion: regSecQuestion,
+          secAnswerHash: secHash.hashHex,
+          secAnswerSalt: secHash.saltHex,
+        },
+        regPassword
+      );
       if (!res.ok && res.error) {
         audioFx.error();
         setRegError(res.error);
@@ -670,7 +752,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                       Member Login
                     </div>
                     <div className="text-[11px] text-slate-500">
-                      Sign in with Google
+                      User ID, Email &amp; Password
                     </div>
                   </div>
                 </div>
@@ -712,7 +794,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                       Find My User ID
                     </div>
                     <div className="text-[11px] text-slate-500">
-                      Recover ID &amp; Google email
+                      Recover ID &amp; Email
                     </div>
                   </div>
                 </div>
@@ -878,7 +960,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                   { icon: Mic, label: '8-Seat Voice' },
                   { icon: Keyboard, label: 'EN/Hindi Typing' },
                   { icon: Users, label: '3D/4D Avatars' },
-                  { icon: ShieldCheck, label: 'Google Cloud Sync' },
+                  { icon: ShieldCheck, label: 'Encrypted Cloud Sync' },
                 ].map((f) => (
                   <div
                     key={f.label}
@@ -919,7 +1001,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
       )}
 
       {/* ============================================================ */}
-      {/* MODAL 2: CLEAN GOOGLE MEMBER LOGIN                           */}
+      {/* MODAL 2: USER ID / EMAIL & PASSWORD MEMBER LOGIN             */}
       {/* ============================================================ */}
       {activeModal === 'login' && (
         <div
@@ -934,12 +1016,13 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                 <RGSEmblem size={24} />
                 <div className="min-w-0">
                   <h2 className="text-base font-extrabold">Member Login</h2>
-                  <p className="text-[11px] text-cyan-300/80">Google Cross-Device Sign-In</p>
+                  <p className="text-[11px] text-cyan-300/80">User ID / Registered Email &amp; Password</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => {
+                  setLoginError('');
                   onClearSignInError?.();
                   setActiveModal(null);
                 }}
@@ -950,50 +1033,64 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
               </button>
             </div>
 
-            <div className="p-5 space-y-4">
-              {signInError && (
-                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-500 rgs-wrap-safe space-y-2">
-                  <div>{signInError}</div>
-                  {onMemberRedirectSignIn && typeof window !== 'undefined' && window.self === window.top && (
-                    <button
-                      type="button"
-                      disabled={loginBusy}
-                      onClick={async () => {
-                        setLoginBusy(true);
-                        try {
-                          await onMemberRedirectSignIn();
-                        } finally {
-                          setLoginBusy(false);
-                        }
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold text-[11px] hover:bg-amber-400"
-                    >
-                      <RefreshCw className="w-3 h-3" />
-                      <span>Use Redirect Sign-In</span>
-                    </button>
-                  )}
+            <form onSubmit={handleMemberLoginSubmit} className="p-5 space-y-4 text-xs">
+              {(loginError || signInError) && (
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-500 rgs-wrap-safe">
+                  {loginError || signInError}
                 </div>
               )}
 
-              {onMemberGoogleSignIn && (
-                <button
-                  type="button"
-                  disabled={loginBusy}
-                  onClick={async () => {
-                    onClearSignInError?.();
-                    setLoginBusy(true);
-                    try {
-                      await onMemberGoogleSignIn();
-                    } finally {
-                      setLoginBusy(false);
-                    }
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-200 mb-1">
+                  Registered User ID, Email, Username or Mobile *
+                </label>
+                <input
+                  required
+                  value={loginIdentifier}
+                  onChange={(e) => {
+                    setLoginIdentifier(e.target.value);
+                    if (loginError) setLoginError('');
                   }}
-                  className="rgs-btn-3d rgs-btn-3d-active w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-extrabold text-sm inline-flex items-center justify-center gap-2 disabled:opacity-50"
-                >
-                  {loginBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
-                  <span>{loginBusy ? 'Signing In...' : 'Sign In with Google'}</span>
-                </button>
-              )}
+                  placeholder="e.g. PLAYERRK01 or you@example.com"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-200 mb-1">
+                  Account Password *
+                </label>
+                <div className="relative">
+                  <input
+                    required
+                    type={showLoginPass ? 'text' : 'password'}
+                    value={loginPassword}
+                    onChange={(e) => {
+                      setLoginPassword(e.target.value);
+                      if (loginError) setLoginError('');
+                    }}
+                    placeholder="Enter your registered password"
+                    className="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPass((v) => !v)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    aria-label={showLoginPass ? 'Hide password' : 'Show password'}
+                  >
+                    {showLoginPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loginBusy}
+                className="rgs-btn-3d rgs-btn-3d-active w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-extrabold text-sm inline-flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                {loginBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
+                <span>{loginBusy ? 'Verifying & Signing In...' : 'Login with ID & Password'}</span>
+              </button>
 
               <div className="flex items-center justify-between gap-2 text-xs pt-1">
                 <button
@@ -1016,7 +1113,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                   Create Account →
                 </button>
               </div>
-            </div>
+            </form>
           </div>
         </div>
       )}
@@ -1105,7 +1202,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                         disabled={recoveryBusy}
                         className="w-full py-2.5 px-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold"
                       >
-                        Verify &amp; Reveal ID / Google Email
+                        Verify &amp; Reveal ID / Registered Email
                       </button>
                     </form>
                   ) : (
@@ -1124,7 +1221,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                           </div>
                         </div>
                         <div className="sm:col-span-2">
-                          <div className="text-[10px] uppercase text-slate-500">Linked Google Email</div>
+                          <div className="text-[10px] uppercase text-slate-500">Registered Email</div>
                           <div className="font-bold text-slate-900 dark:text-white rgs-wrap-safe">
                             {recoveryRecord.authEmail}
                           </div>
@@ -1133,10 +1230,14 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
 
                       <button
                         type="button"
-                        onClick={() => setActiveModal('login')}
+                        onClick={() => {
+                          setLoginIdentifier(recoveryRecord.playerCode || recoveryRecord.authEmail);
+                          setLoginError('');
+                          setActiveModal('login');
+                        }}
                         className="w-full py-2.5 px-3 rounded-xl bg-cyan-500 text-slate-950 font-extrabold"
                       >
-                        Continue to Google Sign-In
+                        Continue to Member Login
                       </button>
                     </div>
                   )}
@@ -1244,51 +1345,30 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                     </button>
                   </div>
 
-                  {/* Step Indicator + Quick Google Join Link */}
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex flex-1 items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setRegStep(1)}
-                        className={`flex-1 py-2 px-2.5 rounded-xl font-bold border transition-colors ${
-                          regStep === 1
-                            ? 'border-cyan-500 bg-cyan-500/15 text-cyan-600 dark:text-cyan-300'
-                            : 'border-slate-200 dark:border-slate-800 text-slate-500'
-                        }`}
-                      >
-                        1. Identity
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleValidateStep1}
-                        className={`flex-1 py-2 px-2.5 rounded-xl font-bold border transition-colors ${
-                          regStep === 2
-                            ? 'border-amber-500 bg-amber-500/15 text-amber-600 dark:text-amber-300'
-                            : 'border-slate-200 dark:border-slate-800 text-slate-500'
-                        }`}
-                      >
-                        2. Profile &amp; Plan
-                      </button>
-                    </div>
-                    {onMemberGoogleSignIn && (
-                      <button
-                        type="button"
-                        disabled={regBusy}
-                        onClick={async () => {
-                          setRegError('');
-                          onClearSignInError?.();
-                          setRegBusy(true);
-                          try {
-                            await onMemberGoogleSignIn();
-                          } finally {
-                            setRegBusy(false);
-                          }
-                        }}
-                        className="shrink-0 px-3 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-950 font-bold hover:opacity-90 disabled:opacity-50"
-                      >
-                        1-Tap Google
-                      </button>
-                    )}
+                  {/* Step Indicator */}
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setRegStep(1)}
+                      className={`flex-1 py-2 px-2.5 rounded-xl font-bold border transition-colors ${
+                        regStep === 1
+                          ? 'border-cyan-500 bg-cyan-500/15 text-cyan-600 dark:text-cyan-300'
+                          : 'border-slate-200 dark:border-slate-800 text-slate-500'
+                      }`}
+                    >
+                      1. Identity &amp; Password
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleValidateStep1}
+                      className={`flex-1 py-2 px-2.5 rounded-xl font-bold border transition-colors ${
+                        regStep === 2
+                          ? 'border-amber-500 bg-amber-500/15 text-amber-600 dark:text-amber-300'
+                          : 'border-slate-200 dark:border-slate-800 text-slate-500'
+                      }`}
+                    >
+                      2. Profile &amp; Plan
+                    </button>
                   </div>
 
                   {regStep === 1 ? (
@@ -1337,6 +1417,48 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                             }}
                             onBlur={() => regUsername && checkFieldAvailability('username')}
                             placeholder="e.g. RajaGamer99"
+                            className="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div>
+                          <label className="block font-bold text-slate-700 dark:text-slate-200 mb-1">
+                            Create Password * (min 6 chars)
+                          </label>
+                          <div className="relative">
+                            <input
+                              required
+                              type={showRegPass ? 'text' : 'password'}
+                              value={regPassword}
+                              onChange={(e) => setRegPassword(e.target.value)}
+                              minLength={6}
+                              placeholder="Enter strong password"
+                              className="w-full pl-3 pr-9 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowRegPass((v) => !v)}
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                              aria-label={showRegPass ? 'Hide password' : 'Show password'}
+                            >
+                              {showRegPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block font-bold text-slate-700 dark:text-slate-200 mb-1">
+                            Confirm Password *
+                          </label>
+                          <input
+                            required
+                            type={showRegPass ? 'text' : 'password'}
+                            value={regConfirmPassword}
+                            onChange={(e) => setRegConfirmPassword(e.target.value)}
+                            minLength={6}
+                            placeholder="Re-enter password"
                             className="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm"
                           />
                         </div>
@@ -1620,8 +1742,8 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                             {regBusy
                               ? 'Creating & Syncing Account...'
                               : joinTrack === 'free_gaming'
-                                ? 'Verify with Google & Activate Free Pass'
-                                : `Verify with Google & Submit ${currentSelectedPaid.code}`}
+                                ? 'Create Account & Activate Free Pass'
+                                : `Create Account & Submit ${currentSelectedPaid.code}`}
                           </span>
                         </button>
                       </div>
@@ -1635,7 +1757,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
       )}
 
       {/* ============================================================ */}
-      {/* MODAL 4: ADMIN CONTROL GOOGLE GATE (ADMIN ONLY)              */}
+      {/* MODAL 4: ADMIN CONTROL PASSWORD GATE                         */}
       {/* ============================================================ */}
       {activeModal === 'admin' && (
         <div
@@ -1644,7 +1766,10 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
           aria-modal="true"
           aria-label="RGS Admin Control"
         >
-          <div className="w-full max-w-md rounded-2xl sm:rounded-3xl border border-amber-500/40 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-4 shadow-2xl">
+          <form
+            onSubmit={handleAdminPasswordSubmit}
+            className="w-full max-w-md rounded-2xl sm:rounded-3xl border border-amber-500/40 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-4 shadow-2xl"
+          >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-amber-500 shrink-0" />
@@ -1653,6 +1778,8 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
               <button
                 type="button"
                 onClick={() => {
+                  setAdminPassword('');
+                  setAdminError('');
                   onClearSignInError?.();
                   setActiveModal(null);
                 }}
@@ -1664,50 +1791,52 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed rgs-wrap-safe">
-              Sign in with the authorized admin Google account to access the Admin Panel.
+              Enter the Admin Password to unlock and open the Admin Panel.
             </p>
 
-            {signInError && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-500 rgs-wrap-safe space-y-2">
-                <div>{signInError}</div>
-                {onAdminRedirectSignIn && typeof window !== 'undefined' && window.self === window.top && (
-                  <button
-                    type="button"
-                    disabled={adminBusy}
-                    onClick={async () => {
-                      setAdminBusy(true);
-                      try {
-                        await onAdminRedirectSignIn();
-                      } finally {
-                        setAdminBusy(false);
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold text-[11px] hover:bg-amber-400"
-                  >
-                    <RefreshCw className="w-3 h-3" />
-                    <span>Try Full-Page Google Redirect Sign-In</span>
-                  </button>
-                )}
+            {(adminError || signInError) && (
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-500 rgs-wrap-safe">
+                {adminError || signInError}
               </div>
             )}
 
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                Admin Password *
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-amber-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  required
+                  type={showAdminPass ? 'text' : 'password'}
+                  value={adminPassword}
+                  onChange={(e) => {
+                    setAdminPassword(e.target.value);
+                    if (adminError) setAdminError('');
+                  }}
+                  placeholder="Enter Admin Password"
+                  className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm font-mono-num"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowAdminPass((v) => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  aria-label={showAdminPass ? 'Hide admin password' : 'Show admin password'}
+                >
+                  {showAdminPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
             <button
-              type="button"
+              type="submit"
               disabled={adminBusy}
-              onClick={async () => {
-                setAdminBusy(true);
-                try {
-                  await onAdminGoogleSignIn();
-                } finally {
-                  setAdminBusy(false);
-                }
-              }}
               className="rgs-btn-3d rgs-btn-3d-active w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-extrabold text-sm inline-flex items-center justify-center gap-2 disabled:opacity-60"
             >
-              {adminBusy && <Loader2 className="w-4 h-4 animate-spin" />}
-              <span>{adminBusy ? 'Signing In...' : 'Sign In as RGS Admin'}</span>
+              {adminBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
+              <span>{adminBusy ? 'Unlocking Admin Panel...' : 'Unlock Admin Panel'}</span>
             </button>
-          </div>
+          </form>
         </div>
       )}
 
@@ -2079,7 +2208,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                     <div className="space-y-2">
                       <div className="text-sm font-extrabold">Safety &amp; UPI Guidelines</div>
                       <p className="text-slate-600 dark:text-slate-300 leading-relaxed rgs-wrap-safe">
-                        Double-check your UPI ID before submitting a Plan registration. Every member gets a permanent User ID, Google cross-device sync, and Room ID.
+                        Double-check your UPI ID before submitting a Plan registration. Every member gets a permanent User ID, cross-device cloud sync, and Room ID.
                       </p>
                     </div>
                   )}

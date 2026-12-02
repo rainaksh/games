@@ -5,6 +5,7 @@ import {
   getDocs,
   limit,
   onSnapshot,
+  orderBy,
   query,
   serverTimestamp,
   writeBatch,
@@ -96,8 +97,8 @@ export function buildAdminRegisteredUsers(
 export async function fetchAllUsers(): Promise<AdminRegisteredUser[]> {
   try {
     const [playersSnap, privSnap] = await Promise.all([
-      getDocs(query(collection(db, 'players'), limit(250))),
-      getDocs(query(collection(db, 'users_private'), limit(250))),
+      getDocs(query(collection(db, 'players'), orderBy('updatedAt', 'desc'), limit(250))),
+      getDocs(query(collection(db, 'users_private'), orderBy('updatedAt', 'desc'), limit(250))),
     ]);
 
     const players = playersSnap.docs.map((d) => d.data() as PlayerProfile);
@@ -126,7 +127,7 @@ export function subscribeAllUsers(
   };
 
   const unsubPlayers = onSnapshot(
-    query(collection(db, 'players'), limit(250)),
+    query(collection(db, 'players'), orderBy('updatedAt', 'desc'), limit(250)),
     (snap) => {
       latestPlayers = snap.docs.map((d) => d.data() as PlayerProfile);
       hasPlayers = true;
@@ -139,7 +140,7 @@ export function subscribeAllUsers(
   );
 
   const unsubPriv = onSnapshot(
-    query(collection(db, 'users_private'), limit(250)),
+    query(collection(db, 'users_private'), orderBy('updatedAt', 'desc'), limit(250)),
     (snap) => {
       const next: Record<string, PlayerPrivateInfo> = {};
       snap.docs.forEach((d) => {
