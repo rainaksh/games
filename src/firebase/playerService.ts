@@ -542,17 +542,21 @@ export async function ensurePlayerProvisioned(
   pendingRefCode?: string
 ): Promise<PlayerProfile> {
   const playerRef = doc(db, 'players', user.uid);
+  const lowerAuthEmail = (user.email || '').trim().toLowerCase();
+  const isAuthorizedAdminAccount =
+    lowerAuthEmail === RGS_ADMIN_AUTH_EMAIL || lowerAuthEmail === 'santosh09patidar@gmail.com';
+
   try {
     let existingSnap;
     try {
-      existingSnap = await getDocFromServer(playerRef);
-    } catch {
       existingSnap = await getDoc(playerRef);
+    } catch {
+      existingSnap = await getDocFromServer(playerRef);
     }
     if (existingSnap.exists()) {
       const raw = existingSnap.data() as Partial<PlayerProfile> & Record<string, unknown>;
       calibrateWithFirestoreTimestamp(raw.updatedAt);
-      const backfill = buildCoreRepairPatch(raw, user, user.uid);
+      const backfill = buildCoreRepairPatch(raw, user, user.uid, isAuthorizedAdminAccount);
 
       let profile = { ...raw } as PlayerProfile;
       if (Object.keys(backfill).length > 0) {
@@ -576,7 +580,7 @@ export async function ensurePlayerProvisioned(
               const snap = await tx.get(playerRef);
               if (!snap.exists()) return null;
               const fresh = snap.data() as Partial<PlayerProfile> & Record<string, unknown>;
-              const txPatch = buildCoreRepairPatch(fresh, user, user.uid);
+              const txPatch = buildCoreRepairPatch(fresh, user, user.uid, isAuthorizedAdminAccount);
               if (Object.keys(txPatch).length > 0) {
                 tx.update(playerRef, {
                   ...txPatch,
@@ -603,9 +607,6 @@ export async function ensurePlayerProvisioned(
       }
 
       // If authorized Super Admin email signs in, ensure admin role & completed status
-      const lowerAuthEmail = (user.email || '').trim().toLowerCase();
-      const isAuthorizedAdminAccount =
-        lowerAuthEmail === RGS_ADMIN_AUTH_EMAIL || lowerAuthEmail === 'santosh09patidar@gmail.com';
       if (
         isAuthorizedAdminAccount &&
         (profile.role !== 'admin' || !profile.registrationCompleted)
@@ -680,7 +681,7 @@ export async function ensurePlayerProvisioned(
   }
 
   let resolvedSponsor: { sponsorCode: string; sponsorUid: string } | null = null;
-  if (pendingRefCode) {
+  if (pendingRefCode && !isAuthorizedAdminAccount) {
     try {
       resolvedSponsor = await resolveInviteCodeToSponsor(pendingRefCode);
     } catch {
@@ -689,9 +690,6 @@ export async function ensurePlayerProvisioned(
   }
 
   const counterRef = doc(db, 'system_counters', 'player_seq');
-  const lowerAuthEmail = (user.email || '').trim().toLowerCase();
-  const isAuthorizedAdminAccount =
-    lowerAuthEmail === RGS_ADMIN_AUTH_EMAIL || lowerAuthEmail === 'santosh09patidar@gmail.com';
   const displayName =
     lowerAuthEmail === RGS_ADMIN_AUTH_EMAIL
       ? 'RGS Super Admin'
@@ -703,6 +701,7 @@ export async function ensurePlayerProvisioned(
   );
   const uidAlpha = user.uid.replace(/[^a-zA-Z0-9]/g, '');
   const uidDigits = Array.from(user.uid).reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 890000, 100000);
+  let activeWritePath = `players/${user.uid}`;
 
   try {
     const createdProfile = await runTransaction(db, async (tx) => {
@@ -710,122 +709,132 @@ export async function ensurePlayerProvisioned(
       const [txPlayerSnap, txPrivSnap, counterSnap] = await Promise.all([
         tx.get(playerRef),
         tx.get(privRef),
-        tx.get(counterRef),
+        isAuthorizedAdminAccount ? Promise.resolve(null) : tx.get(counterRef),
       ]);
 
       // Race protection: if another auth event already created players/{uid}, return it cleanly
       if (txPlayerSnap.exists()) {
-        return txPlayerSnap.data() as PlayerProfile;
+        const existingData = txPlayerSnap.data() as PlayerProfile;
+        if (isAuthorizedAdminAccount && (existingData.role !== 'admin' || !existingData.registrationCompleted)) {
+          activeWritePath = `players/${user.uid}`;
+          tx.update(playerRef, {
+            role: 'admin',
+            registrationCompleted: true,
+            updatedAt: serverTimestamp(),
+          });
+          return { ...existingData, role: 'admin', registrationCompleted: true } as PlayerProfile;
+        }
+        return existingData;
       }
 
-      const rawSeq = counterSnap.exists() ? counterSnap.data().nextSeq : 0;
+      const rawSeq = counterSnap && counterSnap.exists() ? counterSnap.data().nextSeq : 0;
       const counterHasValidSeq =
-        counterSnap.exists() && typeof rawSeq === 'number' && Number.isInteger(rawSeq) && rawSeq >= 1;
-      const nextSeq = counterSnap.exists()
+        Boolean(counterSnap && counterSnap.exists()) &&
+        typeof rawSeq === 'number' &&
+        Number.isInteger(rawSeq) &&
+        rawSeq >= 1;
+      const nextSeq = counterSnap && counterSnap.exists()
         ? counterHasValidSeq
           ? rawSeq + 1
           : Math.max(100, Math.floor(Date.now() % 90000))
-        : 1;
+        : isAuthorizedAdminAccount
+          ? 900001
+          : 1;
 
       const seqPadded = nextSeq < 10 ? `0${nextSeq}` : `${nextSeq}`;
 
-      // 1. Guaranteed collision-free 6-digit numeric roomId (verified in /unique_handles)
-      let roomNum = 100100 + (nextSeq % 50000) * 17 + (uidDigits % 97);
-      let roomId = String(roomNum).slice(0, 8);
+      // Pre-compute candidate room IDs, usernames, and playerCodes, then check all in ONE parallel batch!
+      const baseRoomNum = isAuthorizedAdminAccount
+        ? 999001
+        : 100100 + (nextSeq % 50000) * 17 + (uidDigits % 97);
+      const roomCandidates = Array.from(
+        new Set([
+          String(baseRoomNum).slice(0, 8),
+          String(baseRoomNum + 13).slice(0, 8),
+          String(baseRoomNum + 37).slice(0, 8),
+          String(100000 + uidDigits).slice(0, 8),
+          String(200000 + (Date.now() % 700000)).slice(0, 8),
+        ].filter((r) => ROOM_ID_REGEX.test(r)))
+      );
+
+      const userCandidates = Array.from(
+        new Set([
+          isAuthorizedAdminAccount ? 'rgsadmin' : `${baseSlug.slice(0, 10)}${seqPadded}`.slice(0, 16),
+          isAuthorizedAdminAccount ? 'rgsadmin01' : `${baseSlug.slice(0, 8)}${seqPadded}1`.slice(0, 16),
+          `${baseSlug.slice(0, 8)}${uidAlpha.slice(0, 4).toLowerCase()}`.slice(0, 16),
+          `u${uidAlpha.slice(0, 10)}${Math.floor(10 + Math.random() * 89)}`.slice(0, 16),
+        ].filter((u) => USERNAME_REGEX.test(u)))
+      );
+
+      const codeCandidates = Array.from(
+        new Set([
+          ...(isAuthorizedAdminAccount ? ['RGSADMIN', `RKADMIN${uidAlpha.slice(0, 4).toUpperCase()}`.slice(0, 16)] : []),
+          `PLAYERRK${seqPadded}`.slice(0, 16),
+          `RK${uidAlpha.slice(0, 8).toUpperCase()}${Math.floor(10 + Math.random() * 89)}`.slice(0, 16),
+          `RGS${uidAlpha.slice(0, 10).toUpperCase()}`.slice(0, 16),
+        ].filter((c) => PLAYER_CODE_REGEX.test(c)))
+      );
+
+      const allKeysToProbe = Array.from(
+        new Set([
+          ...roomCandidates,
+          ...userCandidates.map((u) => u.toLowerCase()),
+          ...codeCandidates.map((c) => c.toLowerCase()),
+        ])
+      );
+      const probedSnaps = await Promise.all(
+        allKeysToProbe.map((k) => tx.get(doc(db, 'unique_handles', k)))
+      );
+      const handleExistsMap = new Map<string, boolean>();
+      allKeysToProbe.forEach((k, idx) => {
+        handleExistsMap.set(k, probedSnaps[idx].exists());
+      });
+
+      let roomId = roomCandidates[0] || String(100000 + uidDigits).slice(0, 8);
       let roomClaimedFree = false;
-      for (let attempt = 0; attempt < 25; attempt++) {
-        const candidateRoom = String(roomNum + attempt * 13).slice(0, 8);
-        if (!ROOM_ID_REGEX.test(candidateRoom)) continue;
-        const roomHandleSnap = await tx.get(doc(db, 'unique_handles', candidateRoom));
-        if (!roomHandleSnap.exists()) {
-          roomId = candidateRoom;
+      for (const cand of roomCandidates) {
+        if (!handleExistsMap.get(cand)) {
+          roomId = cand;
           roomClaimedFree = true;
           break;
         }
       }
-      if (!roomClaimedFree) {
-        let fallbackRoomNum = 100000 + uidDigits;
-        for (let extra = 0; extra < 40; extra++) {
-          const candidateRoom = String(fallbackRoomNum + extra * 37).slice(0, 8);
-          const snap = await tx.get(doc(db, 'unique_handles', candidateRoom));
-          if (!snap.exists()) {
-            roomId = candidateRoom;
-            roomClaimedFree = true;
-            break;
-          }
-        }
-      }
 
-      // 2. Guaranteed collision-free alphanumeric username (verified in /unique_handles)
-      let candidateUser = `${baseSlug.slice(0, 10)}${seqPadded}`.slice(0, 16);
-      if (candidateUser.length < 3) candidateUser = `player${seqPadded}`;
-      if (candidateUser.toLowerCase() === roomId) candidateUser = `p${candidateUser}`.slice(0, 16);
+      let candidateUser = userCandidates[0] || `player${seqPadded}`;
       let userClaimedFree = false;
-      for (let attempt = 0; attempt < 20; attempt++) {
-        const probe =
-          attempt === 0
-            ? candidateUser
-            : `${baseSlug.slice(0, 8)}${seqPadded}${attempt}`.slice(0, 16);
-        if (!USERNAME_REGEX.test(probe) || probe.toLowerCase() === roomId) continue;
-        const uSnap = await tx.get(doc(db, 'unique_handles', probe.toLowerCase()));
-        if (!uSnap.exists()) {
-          candidateUser = probe;
+      for (const cand of userCandidates) {
+        const lower = cand.toLowerCase();
+        if (lower !== roomId && !handleExistsMap.get(lower)) {
+          candidateUser = cand;
           userClaimedFree = true;
           break;
-        }
-      }
-      if (!userClaimedFree) {
-        const fallbackUser = `u${uidAlpha.slice(0, 10)}${Math.floor(10 + Math.random() * 89)}`.slice(0, 16);
-        const fSnap = await tx.get(doc(db, 'unique_handles', fallbackUser.toLowerCase()));
-        if (!fSnap.exists()) {
-          candidateUser = fallbackUser;
-          userClaimedFree = true;
         }
       }
       const usernameLower = candidateUser.toLowerCase();
 
-      // 3. Guaranteed collision-free playerCode (verified in /unique_handles)
-      let finalPlayerCode = `PLAYERRK${seqPadded}`.slice(0, 16);
+      let finalPlayerCode = codeCandidates[0] || `PLAYERRK${seqPadded}`.slice(0, 16);
       let codeClaimedFree = false;
-      const initialCandidates = isAuthorizedAdminAccount
-        ? ['RGSADMIN', `PLAYERRK${seqPadded}`.slice(0, 16)]
-        : [`PLAYERRK${seqPadded}`.slice(0, 16)];
-      for (const baseCand of initialCandidates) {
-        if (!PLAYER_CODE_REGEX.test(baseCand) || baseCand.toLowerCase() === usernameLower || baseCand.toLowerCase() === roomId) continue;
-        const cSnap = await tx.get(doc(db, 'unique_handles', baseCand.toLowerCase()));
-        if (!cSnap.exists()) {
-          finalPlayerCode = baseCand;
+      for (const cand of codeCandidates) {
+        const lower = cand.toLowerCase();
+        if (lower !== usernameLower && lower !== roomId && !handleExistsMap.get(lower)) {
+          finalPlayerCode = cand;
           codeClaimedFree = true;
           break;
         }
       }
-      if (!codeClaimedFree) {
-        for (let attempt = 0; attempt < 20; attempt++) {
-          const cand =
-            attempt < 10
-              ? `PLAYERRK${nextSeq}${attempt}`.slice(0, 16)
-              : `RK${uidAlpha.slice(0, 8).toUpperCase()}${attempt}`.slice(0, 16);
-          if (!PLAYER_CODE_REGEX.test(cand) || cand.toLowerCase() === usernameLower || cand.toLowerCase() === roomId) continue;
-          const cSnap = await tx.get(doc(db, 'unique_handles', cand.toLowerCase()));
-          if (!cSnap.exists()) {
-            finalPlayerCode = cand;
-            codeClaimedFree = true;
-            break;
-          }
-        }
-      }
-      if (!codeClaimedFree) {
-        finalPlayerCode = `RK${uidAlpha.slice(0, 10).toUpperCase()}${Math.floor(10 + Math.random() * 89)}`.slice(0, 16);
-      }
 
-      if (!counterSnap.exists()) {
-        tx.set(counterRef, { nextSeq: 1, updatedAt: serverTimestamp() });
-      } else if (counterHasValidSeq) {
-        tx.set(counterRef, { nextSeq, updatedAt: serverTimestamp() });
+      if (!isAuthorizedAdminAccount && counterSnap !== null) {
+        activeWritePath = 'system_counters/player_seq';
+        if (!counterSnap.exists()) {
+          tx.set(counterRef, { nextSeq: 1, updatedAt: serverTimestamp() });
+        } else if (counterHasValidSeq) {
+          tx.set(counterRef, { nextSeq, updatedAt: serverTimestamp() });
+        }
       }
 
       // Reserve verified unused handles in /unique_handles
       if (codeClaimedFree) {
+        activeWritePath = `unique_handles/${finalPlayerCode.toLowerCase()}`;
         tx.set(doc(db, 'unique_handles', finalPlayerCode.toLowerCase()), {
           key: finalPlayerCode.toLowerCase(),
           kind: 'playerCode',
@@ -834,6 +843,7 @@ export async function ensurePlayerProvisioned(
         });
       }
       if (userClaimedFree) {
+        activeWritePath = `unique_handles/${usernameLower}`;
         tx.set(doc(db, 'unique_handles', usernameLower), {
           key: usernameLower,
           kind: 'username',
@@ -842,6 +852,7 @@ export async function ensurePlayerProvisioned(
         });
       }
       if (roomClaimedFree) {
+        activeWritePath = `unique_handles/${roomId}`;
         tx.set(doc(db, 'unique_handles', roomId), {
           key: roomId,
           kind: 'roomId',
@@ -921,6 +932,7 @@ export async function ensurePlayerProvisioned(
         adminNote: '',
       };
 
+      activeWritePath = `players/${user.uid}`;
       tx.set(playerRef, {
         ...newProfile,
         createdAt: serverTimestamp(),
@@ -928,6 +940,7 @@ export async function ensurePlayerProvisioned(
       });
 
       if (!txPrivSnap.exists()) {
+        activeWritePath = `users_private/${user.uid}`;
         tx.set(privRef, {
           uid: user.uid,
           email: (user.email || '').slice(0, 120),
@@ -977,7 +990,7 @@ export async function ensurePlayerProvisioned(
     saveOfflineProfileCache(user.uid, finalCreated);
     return finalCreated;
   } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, `players/${user.uid}`);
+    handleFirestoreError(err, OperationType.WRITE, activeWritePath);
   }
 }
 

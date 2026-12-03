@@ -27,10 +27,16 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
-    function isAdmin() {
+    function isAdminEmail() {
       return isSignedIn() && (
         request.auth.token.email == 'admin.rainaksh@rgs.system' ||
-        request.auth.token.email == 'santosh09patidar@gmail.com' ||
+        request.auth.token.email == 'santosh09patidar@gmail.com'
+      );
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isAdminEmail() ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
         (exists(/databases/$(database)/documents/players/$(request.auth.uid)) &&
          get(/databases/$(database)/documents/players/$(request.auth.uid)).data.role == 'admin')
@@ -828,25 +834,25 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && isValidId(handleKey)
         && isValidUniqueHandle(incoming())
-        && (incoming().ownerUid == request.auth.uid || isAdmin())
+        && (incoming().ownerUid == request.auth.uid || isAdminEmail() || isAdmin())
         && incoming().createdAt == request.time
         && !exists(/databases/$(database)/documents/unique_handles/$(handleKey));
       allow delete: if isSignedIn()
         && isValidId(handleKey)
-        && ((existing().ownerUid == request.auth.uid && existing().kind in ['username', 'phoneHash', 'emailHash']) || isAdmin());
+        && ((existing().ownerUid == request.auth.uid && existing().kind in ['username', 'phoneHash', 'emailHash']) || isAdminEmail() || isAdmin());
     }
 
     // Public Player Profiles (No PII)
     match /players/{uid} {
-      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin() || resource == null || existing().isBanned == false);
-      allow list: if isSignedIn() && (resource.data.isBanned == false || isAdmin());
-      allow create: if (isOwner(uid) || isAdmin())
+      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdminEmail() || resource == null || existing().isBanned == false || isAdmin());
+      allow list: if isSignedIn() && (resource.data.isBanned == false || isAdminEmail() || isAdmin());
+      allow create: if (isOwner(uid) || isAdminEmail() || isAdmin())
         && isValidId(uid)
         && isValidPlayer(incoming())
         && incoming().uid == uid
         && incoming().isMuted == false
         && incoming().isBanned == false
-        && (incoming().role == 'user' || (isAdmin() && incoming().role == 'admin'))
+        && (incoming().role == 'user' || ((isAdminEmail() || isAdmin()) && incoming().role == 'admin'))
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isSignedIn()
@@ -860,6 +866,7 @@ service cloud.firestore {
         && (('createdAt' in existing() && existing().createdAt is timestamp) ? incoming().createdAt == existing().createdAt : incoming().createdAt == request.time)
         && incoming().updatedAt == request.time
         && (
+          isAdminEmail() ||
           isAdmin() ||
           (
             isOwner(uid)
@@ -1046,14 +1053,14 @@ service cloud.firestore {
 
     // Private PII & Encrypted Sync State
     match /users_private/{uid} {
-      allow get: if isOwner(uid) || isAdmin();
-      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
-      allow create: if (isOwner(uid) || isAdmin())
+      allow get: if isOwner(uid) || isAdminEmail() || isAdmin();
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdminEmail() || isAdmin());
+      allow create: if (isOwner(uid) || isAdminEmail() || isAdmin())
         && isValidId(uid)
         && isValidPrivateInfo(incoming())
         && incoming().uid == uid
         && incoming().updatedAt == request.time;
-      allow update: if (isOwner(uid) || isAdmin())
+      allow update: if (isOwner(uid) || isAdminEmail() || isAdmin())
         && isValidId(uid)
         && isValidPrivateInfo(incoming())
         && incoming().uid == existing().uid

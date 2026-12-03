@@ -457,12 +457,15 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
 
     setRegBusy(true);
     try {
-      const avail = await checkRegistrationFieldAvailability({
-        playerCode: cleanCode || undefined,
-        username: cleanUsername,
-        phone: cleanPhone,
-        email: cleanEmail,
-      });
+      const [avail, secHash] = await Promise.all([
+        checkRegistrationFieldAvailability({
+          playerCode: cleanCode || undefined,
+          username: cleanUsername,
+          phone: cleanPhone,
+          email: cleanEmail,
+        }),
+        hashPasswordPBKDF2(regSecAnswer.trim().toLowerCase()),
+      ]);
       if (cleanCode && !avail.codeAvailable) {
         setRegError(`User ID "${cleanCode}" is already registered. Choose another or leave blank.`);
         return;
@@ -480,7 +483,6 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
         return;
       }
 
-      const secHash = await hashPasswordPBKDF2(regSecAnswer.trim().toLowerCase());
       const res = await onPasswordRegisterWithDraft(
         {
           playerCode: cleanCode,

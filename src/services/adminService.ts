@@ -150,8 +150,8 @@ export function subscribeAllUsers(
       emit();
     },
     (err) => {
-      if (onError) onError(err);
-      handleFirestoreError(err, OperationType.LIST, 'users_private');
+      console.warn('Admin private metadata stream warning:', err);
+      emit();
     }
   );
 

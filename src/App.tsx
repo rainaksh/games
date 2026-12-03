@@ -317,6 +317,7 @@ export const App: React.FC = () => {
   const restoredPrivPrefsUidRef = useRef<string>('');
   const loginGraceUntilRef = useRef<number>(0);
   const pendingPasswordRegPromiseRef = useRef<Promise<void> | null>(null);
+  const justRegisteredUidRef = useRef<string>('');
 
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [signInError, setSignInError] = useState('');
@@ -450,20 +451,16 @@ export const App: React.FC = () => {
       // Sync time in background without blocking initial UI
       void syncLiveApiTime(false, user.uid).catch(() => {});
 
-      try {
-        if (unsyncedDraft) {
-          const existingSnap = await getDoc(doc(db, 'players', user.uid)).catch(() => null);
-          if (!existingSnap?.exists() || !existingSnap.data()?.registrationCompleted) {
-            setPendingSyncDraft(unsyncedDraft);
-            setSignInError(
-              'Your registration was saved locally on this device, but did not finish syncing to the server.'
-            );
-            setAuthReady(true);
-            return;
-          }
-        }
+      // Instant completion path when user just finished registering in this session
+      if (justRegisteredUidRef.current === user.uid) {
+        justRegisteredUidRef.current = '';
+        setPendingSyncDraft(null);
+        setSignInError('');
+        setAuthReady(true);
+        return;
+      }
 
-        const provisioned = await ensurePlayerProvisioned(user, pendingSponsor);
+      const finalizeProvisionedProfile = (provisioned: PlayerProfile) => {
         if (provisioned.registrationCompleted) {
           clearIncompleteRegDraft(user.uid);
           setPendingSyncDraft(null);
@@ -484,6 +481,31 @@ export const App: React.FC = () => {
           autoPromptedCheckInRef.current = true;
           setShowCheckInModal(true);
         }
+      };
+
+      // If cached profile is already complete, enter immediately and sync server silently in background
+      if (canFastBoot && cached) {
+        void ensurePlayerProvisioned(user, pendingSponsor)
+          .then(finalizeProvisionedProfile)
+          .catch(() => {});
+        return;
+      }
+
+      try {
+        if (unsyncedDraft) {
+          const existingSnap = await getDoc(doc(db, 'players', user.uid)).catch(() => null);
+          if (!existingSnap?.exists() || !existingSnap.data()?.registrationCompleted) {
+            setPendingSyncDraft(unsyncedDraft);
+            setSignInError(
+              'Your registration was saved locally on this device, but did not finish syncing to the server.'
+            );
+            setAuthReady(true);
+            return;
+          }
+        }
+
+        const provisioned = await ensurePlayerProvisioned(user, pendingSponsor);
+        finalizeProvisionedProfile(provisioned);
       } catch (err) {
         if (unsyncedDraft) {
           setPendingSyncDraft(unsyncedDraft);
@@ -947,8 +969,10 @@ export const App: React.FC = () => {
         audioFx.error();
         return { ok: false, error: msg };
       }
+      justRegisteredUidRef.current = res.profile.uid;
       setPlayer(res.profile);
       setPendingSyncDraft(null);
+      setAuthReady(true);
       audioFx.victory();
       return { ok: true };
     } catch (err) {
@@ -977,6 +1001,18 @@ export const App: React.FC = () => {
         window.sessionStorage.setItem(ADMIN_UNLOCK_SESSION_KEY, '1');
       }
       setAdminUnlocked(true);
+
+      // Instant unlock if already signed in with Admin Firebase account
+      if (authUser?.email?.toLowerCase() === RGS_ADMIN_AUTH_EMAIL) {
+        setPendingAdminRedirect(true);
+        if (player) {
+          setActiveRoomId(null);
+          setActiveTab('analytics');
+        }
+        audioFx.victory();
+        return { ok: true };
+      }
+
       const res = await unlockAdminWithPassword(password);
       if (!res.ok) {
         if (typeof window !== 'undefined') {

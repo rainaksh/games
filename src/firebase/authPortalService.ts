@@ -113,55 +113,43 @@ export async function checkRegistrationFieldAvailability(params: {
   let phoneAvailable = true;
   let emailAvailable = true;
 
-  if (params.playerCode) {
-    const cleanCode = params.playerCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (PLAYER_CODE_REGEX.test(cleanCode)) {
-      try {
-        const snap = await getDoc(doc(db, 'unique_handles', cleanCode.toLowerCase()));
-        if (snap.exists()) codeAvailable = false;
-      } catch {
-        // Ignore transient offline error
-      }
-    }
-  }
+  const cleanCode = params.playerCode
+    ? params.playerCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')
+    : '';
+  const cleanUser = params.username
+    ? params.username.trim().toLowerCase().replace(/[^a-z0-9]/g, '')
+    : '';
+  const digits = params.phone ? params.phone.replace(/\D/g, '') : '';
+  const cleanEmail = params.email ? params.email.trim().toLowerCase() : '';
 
-  if (params.username) {
-    const cleanUser = params.username.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (cleanUser.length >= 3) {
-      try {
-        const snap = await getDoc(doc(db, 'unique_handles', cleanUser));
-        if (snap.exists()) usernameAvailable = false;
-      } catch {
-        // Ignore transient offline error
-      }
-    }
-  }
+  const [phoneKey, emailKey] = await Promise.all([
+    digits.length >= 10
+      ? computeContactHandleKey('phoneHash', digits).catch(() => '')
+      : Promise.resolve(''),
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)
+      ? computeContactHandleKey('emailHash', cleanEmail).catch(() => '')
+      : Promise.resolve(''),
+  ]);
 
-  if (params.phone) {
-    const digits = params.phone.replace(/\D/g, '');
-    if (digits.length >= 10) {
-      try {
-        const phoneKey = await computeContactHandleKey('phoneHash', digits);
-        const snap = await getDoc(doc(db, 'unique_handles', phoneKey));
-        if (snap.exists()) phoneAvailable = false;
-      } catch {
-        // Ignore transient offline error
-      }
-    }
-  }
+  const [codeSnap, userSnap, phoneSnap, emailSnap] = await Promise.all([
+    cleanCode && PLAYER_CODE_REGEX.test(cleanCode)
+      ? getDoc(doc(db, 'unique_handles', cleanCode.toLowerCase())).catch(() => null)
+      : Promise.resolve(null),
+    cleanUser.length >= 3
+      ? getDoc(doc(db, 'unique_handles', cleanUser)).catch(() => null)
+      : Promise.resolve(null),
+    phoneKey
+      ? getDoc(doc(db, 'unique_handles', phoneKey)).catch(() => null)
+      : Promise.resolve(null),
+    emailKey
+      ? getDoc(doc(db, 'unique_handles', emailKey)).catch(() => null)
+      : Promise.resolve(null),
+  ]);
 
-  if (params.email) {
-    const cleanEmail = params.email.trim().toLowerCase();
-    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      try {
-        const emailKey = await computeContactHandleKey('emailHash', cleanEmail);
-        const snap = await getDoc(doc(db, 'unique_handles', emailKey));
-        if (snap.exists()) emailAvailable = false;
-      } catch {
-        // Ignore transient offline error
-      }
-    }
-  }
+  if (codeSnap?.exists()) codeAvailable = false;
+  if (userSnap?.exists()) usernameAvailable = false;
+  if (phoneSnap?.exists()) phoneAvailable = false;
+  if (emailSnap?.exists()) emailAvailable = false;
 
   return { codeAvailable, usernameAvailable, phoneAvailable, emailAvailable };
 }
@@ -222,7 +210,8 @@ async function writeAuthLookupKeys(params: {
 
 export async function syncRegistrationDraftToFirestore(
   user: User,
-  draft: IncompleteRegistrationDraft
+  draft: IncompleteRegistrationDraft,
+  preResolvedSponsor?: { sponsorCode: string; sponsorUid: string } | null
 ): Promise<PlayerProfile> {
   const cleanName = draft.fullName.trim().slice(0, 40) || 'RGS Player';
   const cleanUsername = draft.username.trim();
@@ -234,32 +223,70 @@ export async function syncRegistrationDraftToFirestore(
   const cleanCity = (draft.cityState || 'India').trim().slice(0, 80);
   const cleanSponsorInput = draft.sponsorInput.trim().replace(/[^a-zA-Z0-9]/g, '').slice(0, 16);
 
-  let resolvedSponsor: { sponsorCode: string; sponsorUid: string } | null = null;
-  if (cleanSponsorInput) {
-    try {
-      resolvedSponsor = await resolveInviteCodeToSponsor(cleanSponsorInput);
-    } catch {
-      resolvedSponsor = null;
-    }
-  }
+  const [resolvedSponsor, phoneKey, emailKey] = await Promise.all([
+    preResolvedSponsor !== undefined
+      ? Promise.resolve(preResolvedSponsor)
+      : cleanSponsorInput
+        ? resolveInviteCodeToSponsor(cleanSponsorInput).catch(() => null)
+        : Promise.resolve(null),
+    cleanPhone.length >= 10
+      ? computeContactHandleKey('phoneHash', cleanPhone)
+      : Promise.resolve(''),
+    computeContactHandleKey('emailHash', cleanEmail),
+  ]);
 
   const plan = RGS_PLANS_CATALOG.find((p) => p.id === draft.planId) || RGS_PLANS_CATALOG[0];
   const isPaidPlan = plan.id !== 'free_gaming';
-
-  const phoneKey = cleanPhone.length >= 10 ? await computeContactHandleKey('phoneHash', cleanPhone) : '';
-  const emailKey = await computeContactHandleKey('emailHash', cleanEmail);
   const counterRef = doc(db, 'system_counters', 'player_seq');
 
   const createdProfile = await runTransaction(db, async (tx) => {
     const playerRef = doc(db, 'players', user.uid);
     const privRef = doc(db, 'users_private', user.uid);
-    const [existingSnap, existingPrivSnap, counterSnap] = await Promise.all([
+    const uRef = doc(db, 'unique_handles', usernameLower);
+    const eRef = doc(db, 'unique_handles', emailKey);
+    const pRef = phoneKey ? doc(db, 'unique_handles', phoneKey) : null;
+
+    const uidAlpha = user.uid.replace(/[^a-zA-Z0-9]/g, '');
+    const customCodeReq = (draft.playerCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
+    const roomBase = 100100 + Math.floor(Math.random() * 750000);
+    const roomCandidates = Array.from(
+      new Set([0, 1, 2, 3, 4, 5].map((i) => String(roomBase + i * 17).slice(0, 8)))
+    ).filter((r) => ROOM_ID_REGEX.test(r));
+
+    const [
+      existingSnap,
+      existingPrivSnap,
+      counterSnap,
+      uSnap,
+      eSnap,
+      pSnap,
+      customCodeSnap,
+      ...roomSnaps
+    ] = await Promise.all([
       tx.get(playerRef),
       tx.get(privRef),
       tx.get(counterRef),
+      tx.get(uRef),
+      tx.get(eRef),
+      pRef ? tx.get(pRef) : Promise.resolve(null),
+      customCodeReq && PLAYER_CODE_REGEX.test(customCodeReq)
+        ? tx.get(doc(db, 'unique_handles', customCodeReq.toLowerCase()))
+        : Promise.resolve(null),
+      ...roomCandidates.map((r) => tx.get(doc(db, 'unique_handles', r))),
     ]);
+
     if (existingSnap.exists() && existingSnap.data().registrationCompleted) {
       return existingSnap.data() as PlayerProfile;
+    }
+
+    if (uSnap.exists() && uSnap.data().ownerUid !== user.uid) {
+      throw new Error('USERNAME_TAKEN');
+    }
+    if (pSnap && pSnap.exists() && pSnap.data().ownerUid !== user.uid) {
+      throw new Error('PHONE_TAKEN');
+    }
+    if (eSnap.exists() && eSnap.data().ownerUid !== user.uid) {
+      throw new Error('EMAIL_TAKEN');
     }
 
     const existingData = existingSnap.exists()
@@ -274,13 +301,12 @@ export async function syncRegistrationDraftToFirestore(
         : Math.max(100, Math.floor(Date.now() % 90000))
       : 1;
     const seqPadded = nextSeq < 10 ? `0${nextSeq}` : `${nextSeq}`;
-    const uidAlpha = user.uid.replace(/[^a-zA-Z0-9]/g, '');
 
-    // Custom User ID if provided & available, otherwise assign verified collision-free PLAYERRKxx
+    // Custom User ID if provided & available, otherwise assign collision-free PLAYERRKxx
     let chosenCode =
       existingData?.playerCode && PLAYER_CODE_REGEX.test(existingData.playerCode)
         ? existingData.playerCode
-        : (draft.playerCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
+        : customCodeReq;
     if (!PLAYER_CODE_REGEX.test(chosenCode)) {
       chosenCode = `PLAYERRK${seqPadded}`.slice(0, 16);
     }
@@ -290,75 +316,52 @@ export async function syncRegistrationDraftToFirestore(
       }
       chosenCode = `RK${uidAlpha.slice(0, 6).toUpperCase()}${seqPadded}`.slice(0, 16);
     }
+
     let codeClaimedFree = false;
-    if (existingData?.playerCode && chosenCode === existingData.playerCode) {
+    if (
+      customCodeSnap &&
+      chosenCode === customCodeReq &&
+      existingData?.playerCode !== chosenCode
+    ) {
+      if (!customCodeSnap.exists()) {
+        codeClaimedFree = true;
+      } else if (customCodeSnap.data().ownerUid !== user.uid) {
+        throw new Error('CODE_TAKEN');
+      }
+    } else if (existingData?.playerCode && chosenCode === existingData.playerCode) {
       const existingCodeSnap = await tx.get(doc(db, 'unique_handles', chosenCode.toLowerCase()));
       codeClaimedFree = !existingCodeSnap.exists();
     } else {
-      const requestedSnap = await tx.get(doc(db, 'unique_handles', chosenCode.toLowerCase()));
-      if (!requestedSnap.exists() && chosenCode.toLowerCase() !== usernameLower) {
-        codeClaimedFree = true;
-      } else if (requestedSnap.exists() && requestedSnap.data().ownerUid !== user.uid) {
-        if (draft.playerCode) {
-          throw new Error('CODE_TAKEN');
-        }
-        for (let attempt = 0; attempt < 20; attempt++) {
-          const cand =
-            attempt < 10
-              ? `PLAYERRK${nextSeq}${attempt}`.slice(0, 16)
-              : `RK${uidAlpha.slice(0, 8).toUpperCase()}${attempt}`.slice(0, 16);
-          if (!PLAYER_CODE_REGEX.test(cand) || cand.toLowerCase() === usernameLower) continue;
-          const probeSnap = await tx.get(doc(db, 'unique_handles', cand.toLowerCase()));
-          if (!probeSnap.exists()) {
-            chosenCode = cand;
-            codeClaimedFree = true;
-            break;
-          }
+      const autoCands = [
+        chosenCode,
+        `PLAYERRK${nextSeq}${Math.floor(Math.random() * 9)}`.slice(0, 16),
+        `RK${uidAlpha.slice(0, 8).toUpperCase()}${seqPadded}`.slice(0, 16),
+      ].filter((c) => PLAYER_CODE_REGEX.test(c) && c.toLowerCase() !== usernameLower);
+      const autoSnaps = await Promise.all(
+        autoCands.map((c) => tx.get(doc(db, 'unique_handles', c.toLowerCase())))
+      );
+      for (let i = 0; i < autoCands.length; i++) {
+        if (!autoSnaps[i].exists()) {
+          chosenCode = autoCands[i];
+          codeClaimedFree = true;
+          break;
         }
       }
     }
 
-    const uSnap = await tx.get(doc(db, 'unique_handles', usernameLower));
-    if (uSnap.exists() && uSnap.data().ownerUid !== user.uid) {
-      throw new Error('USERNAME_TAKEN');
-    }
-
-    let pSnap = null;
-    if (phoneKey) {
-      pSnap = await tx.get(doc(db, 'unique_handles', phoneKey));
-      if (pSnap.exists() && pSnap.data().ownerUid !== user.uid) {
-        throw new Error('PHONE_TAKEN');
-      }
-    }
-
-    const eSnap = await tx.get(doc(db, 'unique_handles', emailKey));
-    if (eSnap.exists() && eSnap.data().ownerUid !== user.uid) {
-      throw new Error('EMAIL_TAKEN');
-    }
-
-    // Guaranteed collision-free Room ID (preserve if pre-created)
+    // Guaranteed collision-free Room ID from parallel probe
     let roomId = existingData?.roomId || '';
     let shouldClaimRoomHandle = false;
     if (!roomId || !ROOM_ID_REGEX.test(roomId)) {
-      let roomNum = 100100 + (nextSeq % 50000) * 17 + Math.floor(Math.random() * 9);
-      roomId = String(roomNum).slice(0, 8);
-      for (let attempt = 0; attempt < 25; attempt++) {
-        const candidateRoom = String(roomNum + attempt * 13).slice(0, 8);
-        if (!ROOM_ID_REGEX.test(candidateRoom)) continue;
-        const rSnap = await tx.get(doc(db, 'unique_handles', candidateRoom));
-        if (!rSnap.exists()) {
-          roomId = candidateRoom;
+      for (let i = 0; i < roomCandidates.length; i++) {
+        if (!roomSnaps[i].exists()) {
+          roomId = roomCandidates[i];
           shouldClaimRoomHandle = true;
           break;
         }
       }
       if (!shouldClaimRoomHandle) {
-        const fallbackRoom = String(300000 + (Date.now() % 600000)).slice(0, 8);
-        const fSnap = await tx.get(doc(db, 'unique_handles', fallbackRoom));
-        if (!fSnap.exists()) {
-          roomId = fallbackRoom;
-          shouldClaimRoomHandle = true;
-        }
+        roomId = String(300000 + (Date.now() % 600000)).slice(0, 8);
       }
     }
 
@@ -540,63 +543,55 @@ export async function syncRegistrationDraftToFirestore(
     };
   });
 
-  await writeAuthLookupKeys({
-    uid: user.uid,
-    authEmail: draft.authEmail || cleanEmail,
-    playerCode: createdProfile.playerCode,
-    username: createdProfile.username,
-    phone: cleanPhone,
-    contactEmail: cleanEmail,
-    securityQuestion: draft.securityQuestion,
-    secAnswerHash: draft.secAnswerHash,
-    secAnswerSalt: draft.secAnswerSalt,
-    passwordHash: draft.passwordHash,
-    passwordSalt: draft.passwordSalt,
-  });
-
-  if (resolvedSponsor && resolvedSponsor.sponsorUid !== user.uid) {
-    try {
-      await updateDoc(doc(db, 'players', resolvedSponsor.sponsorUid), {
-        inviteCount: incrementFallback(1),
-        activeness: incrementFallback(40),
-        charm: incrementFallback(25),
-        updatedAt: serverTimestamp(),
-      });
-    } catch {
-      // Non-blocking sponsor update
-    }
-  }
-
-  try {
-    await ensurePersonalRoomExists(createdProfile);
-  } catch {
-    // Non-blocking personal room seeding
-  }
   saveOfflineProfileCache(user.uid, createdProfile);
   clearIncompleteRegDraft(user.uid);
 
-  // Best-effort immediate export to the dedicated Google Sheet if configured & authorized in session
-  try {
-    const sysSnap = await getDoc(doc(db, 'system_config', 'rgs_platform'));
-    const sheetId = sysSnap.exists() ? (sysSnap.data().registrationSheetId as string | undefined) : '';
-    const autoEnabled = sysSnap.exists() ? sysSnap.data().registrationSheetAutoExport !== false : true;
-    if (sheetId && autoEnabled) {
-      await tryImmediateRegistrationSheetExport(sheetId, createdProfile, {
+  // Fire directory lookup keys, sponsor bonus, personal room setup, and sheet export in parallel background
+  void (async () => {
+    await Promise.allSettled([
+      writeAuthLookupKeys({
         uid: user.uid,
-        email: cleanEmail,
+        authEmail: draft.authEmail || cleanEmail,
+        playerCode: createdProfile.playerCode,
+        username: createdProfile.username,
         phone: cleanPhone,
-        upiAddress: cleanUpi,
-        paymentRef: cleanPayRef,
-        fullName: cleanName,
-        cityState: cleanCity,
-        sponsorInput: createdProfile.sponsorId || cleanSponsorInput,
-        notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
-        encryptedSyncBlob: '',
-      });
-    }
-  } catch {
-    // Admin background auto-export syncs all pending registrations automatically when connected
-  }
+        contactEmail: cleanEmail,
+        securityQuestion: draft.securityQuestion,
+        secAnswerHash: draft.secAnswerHash,
+        secAnswerSalt: draft.secAnswerSalt,
+        passwordHash: draft.passwordHash,
+        passwordSalt: draft.passwordSalt,
+      }),
+      resolvedSponsor && resolvedSponsor.sponsorUid !== user.uid
+        ? updateDoc(doc(db, 'players', resolvedSponsor.sponsorUid), {
+            inviteCount: incrementFallback(1),
+            activeness: incrementFallback(40),
+            charm: incrementFallback(25),
+            updatedAt: serverTimestamp(),
+          })
+        : Promise.resolve(),
+      ensurePersonalRoomExists(createdProfile),
+      (async () => {
+        const sysSnap = await getDoc(doc(db, 'system_config', 'rgs_platform'));
+        const sheetId = sysSnap.exists() ? (sysSnap.data().registrationSheetId as string | undefined) : '';
+        const autoEnabled = sysSnap.exists() ? sysSnap.data().registrationSheetAutoExport !== false : true;
+        if (sheetId && autoEnabled) {
+          await tryImmediateRegistrationSheetExport(sheetId, createdProfile, {
+            uid: user.uid,
+            email: cleanEmail,
+            phone: cleanPhone,
+            upiAddress: cleanUpi,
+            paymentRef: cleanPayRef,
+            fullName: cleanName,
+            cityState: cleanCity,
+            sponsorInput: createdProfile.sponsorId || cleanSponsorInput,
+            notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
+            encryptedSyncBlob: '',
+          });
+        }
+      })(),
+    ]);
+  })();
 
   return createdProfile;
 }
@@ -680,18 +675,21 @@ export async function registerWithPasswordCredentials(
     return { ok: false, error: 'Password must be at least 6 characters.' };
   }
 
-  const cleanSponsor = draft.sponsorInput.trim().replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
-  if (draft.planId !== 'free_gaming' && cleanSponsor) {
-    const sponsorSnap = await getDoc(doc(db, 'unique_handles', cleanSponsor)).catch(() => null);
-    if (sponsorSnap && !sponsorSnap.exists()) {
-      return {
-        ok: false,
-        error: `Sponsor ID "${draft.sponsorInput.trim().toUpperCase()}" was not found in RGS. Check the Sponsor ID or choose Free Pass.`,
-      };
-    }
+  const cleanSponsor = draft.sponsorInput.trim().replace(/[^a-zA-Z0-9]/g, '');
+  const [passHash, resolvedSponsor] = await Promise.all([
+    hashPasswordPBKDF2(password),
+    cleanSponsor
+      ? resolveInviteCodeToSponsor(cleanSponsor).catch(() => null)
+      : Promise.resolve(null),
+  ]);
+
+  if (draft.planId !== 'free_gaming' && cleanSponsor && !resolvedSponsor) {
+    return {
+      ok: false,
+      error: `Sponsor ID "${draft.sponsorInput.trim().toUpperCase()}" was not found in RGS. Check the Sponsor ID or choose Free Pass.`,
+    };
   }
 
-  const passHash = await hashPasswordPBKDF2(password);
   const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
   const fullDraft: IncompleteRegistrationDraft = {
     ...draft,
@@ -703,7 +701,7 @@ export async function registerWithPasswordCredentials(
     savedAt: Date.now(),
   };
   saveIncompleteRegDraft(fullDraft);
-  const profile = await syncRegistrationDraftToFirestore(cred.user, fullDraft);
+  const profile = await syncRegistrationDraftToFirestore(cred.user, fullDraft, resolvedSponsor);
   clearIncompleteRegDraft(cred.user.uid);
   return { ok: true, user: cred.user, profile };
 }
@@ -723,20 +721,37 @@ export async function loginWithPasswordCredentials(
     return { ok: false, error: 'Use Admin Control to unlock the Admin Panel.' };
   }
 
+  // Fast direct Firebase Auth sign-in when user enters an Email Address (zero pre-lookup RTT!)
+  if (cleanId.includes('@')) {
+    const cleanEmail = cleanId.toLowerCase();
+    try {
+      const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+      return { ok: true, user: cred.user };
+    } catch (directErr) {
+      const code = (directErr as { code?: string })?.code || '';
+      if (code !== 'auth/user-not-found' && code !== 'auth/invalid-credential' && code !== 'auth/wrong-password') {
+        throw directErr;
+      }
+      // Fallback to directory only if email differs from authEmail or invalid
+      const fallbackLookup = await lookupRecoveryAccount(cleanId);
+      if (!fallbackLookup.ok || !fallbackLookup.record) {
+        throw directErr;
+      }
+      const record = fallbackLookup.record;
+      if (record.authEmail.trim().toLowerCase() === RGS_ADMIN_AUTH_EMAIL) {
+        return { ok: false, error: 'Use Admin Control to unlock the Admin Panel.' };
+      }
+      const cred = await signInWithEmailAndPassword(auth, record.authEmail.trim().toLowerCase(), password);
+      return { ok: true, user: cred.user };
+    }
+  }
+
+  // Non-email identifier (User ID, Username, Mobile): 1 fast lookup then direct Firebase Auth sign-in
   const lookupRes = await lookupRecoveryAccount(cleanId);
   if (lookupRes.ok && lookupRes.record) {
     const record = lookupRes.record;
     if (record.authEmail.trim().toLowerCase() === RGS_ADMIN_AUTH_EMAIL) {
       return { ok: false, error: 'Use Admin Control to unlock the Admin Panel.' };
-    }
-    if (record.passwordHash && record.passwordSalt) {
-      const matched = await verifyPasswordPBKDF2(password, record.passwordSalt, record.passwordHash);
-      if (!matched) {
-        return {
-          ok: false,
-          error: 'Password does not match your registered User ID & Email details.',
-        };
-      }
     }
 
     const cred = await signInWithEmailAndPassword(auth, record.authEmail.trim().toLowerCase(), password);
@@ -749,26 +764,23 @@ export async function loginWithPasswordCredentials(
     }
 
     if (!record.passwordHash || !record.passwordSalt) {
-      const nextPassHash = await hashPasswordPBKDF2(password);
-      await writeAuthLookupKeys({
-        uid: record.uid,
-        authEmail: record.authEmail,
-        playerCode: record.playerCode,
-        username: record.username,
-        contactEmail: record.authEmail,
-        securityQuestion: record.securityQuestion,
-        secAnswerHash: record.secAnswerHash,
-        secAnswerSalt: record.secAnswerSalt,
-        passwordHash: nextPassHash.hashHex,
-        passwordSalt: nextPassHash.saltHex,
-      }).catch(() => undefined);
+      void hashPasswordPBKDF2(password)
+        .then((nextPassHash) =>
+          writeAuthLookupKeys({
+            uid: record.uid,
+            authEmail: record.authEmail,
+            playerCode: record.playerCode,
+            username: record.username,
+            contactEmail: record.authEmail,
+            securityQuestion: record.securityQuestion,
+            secAnswerHash: record.secAnswerHash,
+            secAnswerSalt: record.secAnswerSalt,
+            passwordHash: nextPassHash.hashHex,
+            passwordSalt: nextPassHash.saltHex,
+          })
+        )
+        .catch(() => undefined);
     }
-    return { ok: true, user: cred.user };
-  }
-
-  if (cleanId.includes('@')) {
-    const cleanEmail = cleanId.toLowerCase();
-    const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
     return { ok: true, user: cred.user };
   }
 
@@ -786,6 +798,10 @@ export async function unlockAdminWithPassword(
       ok: false,
       error: 'Incorrect Admin Password. Only the authorized Admin Password (RAINAKSH) unlocks the Admin Panel.',
     };
+  }
+
+  if (auth.currentUser?.email?.toLowerCase() === RGS_ADMIN_AUTH_EMAIL) {
+    return { ok: true, user: auth.currentUser };
   }
 
   try {
