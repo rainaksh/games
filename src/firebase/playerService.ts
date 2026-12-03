@@ -631,47 +631,48 @@ export async function ensurePlayerProvisioned(
       }
 
       saveOfflineProfileCache(user.uid, profile);
-      // Ensure private sync doc has all required fields
-      try {
-        const privRef = doc(db, 'users_private', user.uid);
-        const privSnap = await getDoc(privRef);
-        if (!privSnap.exists()) {
-          await setDoc(privRef, {
-            uid: user.uid,
-            email: (user.email || '').slice(0, 120),
-            notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
-            encryptedSyncBlob: '',
-            updatedAt: serverTimestamp(),
-          });
-        } else {
-          const pd = privSnap.data() as Record<string, unknown>;
-          if (
-            typeof pd.email !== 'string' ||
-            !pd.notificationPrefs ||
-            typeof pd.encryptedSyncBlob !== 'string'
-          ) {
+      // Ensure private sync doc has all required fields and personal room exists in background
+      void (async () => {
+        try {
+          const privRef = doc(db, 'users_private', user.uid);
+          const privSnap = await getDoc(privRef);
+          if (!privSnap.exists()) {
             await setDoc(privRef, {
               uid: user.uid,
-              email: typeof pd.email === 'string' ? pd.email.slice(0, 120) : (user.email || '').slice(0, 120),
-              notificationPrefs:
-                pd.notificationPrefs && typeof pd.notificationPrefs === 'object'
-                  ? pd.notificationPrefs
-                  : DEFAULT_NOTIFICATION_PREFS,
-              encryptedSyncBlob:
-                typeof pd.encryptedSyncBlob === 'string' ? pd.encryptedSyncBlob.slice(0, 7900) : '',
+              email: (user.email || '').slice(0, 120),
+              notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
+              encryptedSyncBlob: '',
               updatedAt: serverTimestamp(),
-            }, { merge: true });
+            });
+          } else {
+            const pd = privSnap.data() as Record<string, unknown>;
+            if (
+              typeof pd.email !== 'string' ||
+              !pd.notificationPrefs ||
+              typeof pd.encryptedSyncBlob !== 'string'
+            ) {
+              await setDoc(privRef, {
+                uid: user.uid,
+                email: typeof pd.email === 'string' ? pd.email.slice(0, 120) : (user.email || '').slice(0, 120),
+                notificationPrefs:
+                  pd.notificationPrefs && typeof pd.notificationPrefs === 'object'
+                    ? pd.notificationPrefs
+                    : DEFAULT_NOTIFICATION_PREFS,
+                encryptedSyncBlob:
+                  typeof pd.encryptedSyncBlob === 'string' ? pd.encryptedSyncBlob.slice(0, 7900) : '',
+                updatedAt: serverTimestamp(),
+              }, { merge: true });
+            }
           }
+        } catch {
+          // Non-blocking private sync repair
         }
-      } catch {
-        // Non-blocking private sync repair
-      }
-      // Ensure personal room exists (non-blocking so room issues never lock out login)
-      try {
-        await ensurePersonalRoomExists(profile);
-      } catch {
-        // Non-blocking room initialization
-      }
+        try {
+          await ensurePersonalRoomExists(profile);
+        } catch {
+          // Non-blocking room initialization
+        }
+      })();
       return profile;
     }
   } catch (err) {
@@ -889,7 +890,7 @@ export async function ensurePlayerProvisioned(
         relationshipPoints: 0,
         isMuted: false,
         isBanned: false,
-        role: 'user',
+        role: isAuthorizedAdminAccount ? 'admin' : 'user',
         inviteCount: 0,
         gamesPlayed: 0,
         gamesWon: 0,
@@ -916,7 +917,7 @@ export async function ensurePlayerProvisioned(
         selectedPlanId: 'free_gaming',
         requestedPlanId: '',
         approvalStatus: 'active',
-        registrationCompleted: false,
+        registrationCompleted: isAuthorizedAdminAccount,
         adminNote: '',
       };
 
@@ -939,50 +940,40 @@ export async function ensurePlayerProvisioned(
       return newProfile;
     });
 
-    // Reward sponsor if referred
+    // Reward sponsor if referred in background
     if (resolvedSponsor && resolvedSponsor.sponsorUid !== user.uid) {
-      try {
-        await updateDoc(doc(db, 'players', resolvedSponsor.sponsorUid), {
-          inviteCount: increment(1),
-          activeness: increment(40),
-          charm: increment(25),
-          updatedAt: serverTimestamp(),
-        });
-        const notifId = `invite_${Date.now()}`;
-        await setDoc(doc(db, 'notifications', resolvedSponsor.sponsorUid, 'items', notifId), {
-          uid: resolvedSponsor.sponsorUid,
-          title: 'Friend Joined via Your Invite!',
-          body: `${createdProfile.username} (${createdProfile.playerCode}) joined RAINAKSH GAMING SYSTEM (RGS) using your invite link.`,
-          category: 'system',
-          read: false,
-          createdAt: serverTimestamp(),
-        });
-      } catch {
-        // Non-blocking if sponsor reward fails
-      }
+      void (async () => {
+        try {
+          await updateDoc(doc(db, 'players', resolvedSponsor.sponsorUid), {
+            inviteCount: increment(1),
+            activeness: increment(40),
+            charm: increment(25),
+            updatedAt: serverTimestamp(),
+          });
+          const notifId = `invite_${Date.now()}`;
+          await setDoc(doc(db, 'notifications', resolvedSponsor.sponsorUid, 'items', notifId), {
+            uid: resolvedSponsor.sponsorUid,
+            title: 'Friend Joined via Your Invite!',
+            body: `${createdProfile.username} (${createdProfile.playerCode}) joined RAINAKSH GAMING SYSTEM (RGS) using your invite link.`,
+            category: 'system',
+            read: false,
+            createdAt: serverTimestamp(),
+          });
+        } catch {
+          // Non-blocking if sponsor reward fails
+        }
+      })();
     }
 
-    let finalCreated = createdProfile;
-    if (isAuthorizedAdminAccount) {
+    const finalCreated = createdProfile;
+    void (async () => {
       try {
-        await updateDoc(playerRef, {
-          role: 'admin',
-          registrationCompleted: true,
-          displayName,
-          updatedAt: serverTimestamp(),
-        });
-        finalCreated = { ...createdProfile, role: 'admin', registrationCompleted: true, displayName };
+        await ensurePersonalRoomExists(finalCreated);
+        await seedCommunityRoomsAndGuildsIfEmpty(finalCreated);
       } catch {
-        // Non-blocking admin role promotion
+        // Non-blocking starter room initialization
       }
-    }
-
-    try {
-      await ensurePersonalRoomExists(finalCreated);
-      await seedCommunityRoomsAndGuildsIfEmpty(finalCreated);
-    } catch {
-      // Non-blocking starter room initialization
-    }
+    })();
     saveOfflineProfileCache(user.uid, finalCreated);
     return finalCreated;
   } catch (err) {

@@ -1,8 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Award,
-  Building2,
   Calculator,
   Check,
   CheckCircle2,
@@ -11,7 +10,6 @@ import {
   Crown,
   Eye,
   EyeOff,
-  FileText,
   Gamepad2,
   HelpCircle,
   KeyRound,
@@ -54,11 +52,18 @@ import { auth } from '../firebase/firebaseClient';
 import { hashPasswordPBKDF2 } from '../firebase/adminVaultService';
 import { AuthLookupRecord } from '../types/ioisplay';
 import { RGSBrandLogo, RGSEmblem } from './RGSBrandLogo';
-import { ArenaMapView } from './views/ArenaMapView';
+const ArenaMapView = React.lazy(() =>
+  import('./views/ArenaMapView').then((m) => ({ default: m.ArenaMapView }))
+);
 import { LiveWallpaper } from './LiveWallpaper';
-import { HomePromoSliderModal } from './HomePromoSliderModal';
+const HomePromoSliderModal = React.lazy(() =>
+  import('./HomePromoSliderModal').then((m) => ({ default: m.HomePromoSliderModal }))
+);
 import { RGSShowcaseSlider } from './RGSShowcaseSlider';
-import { TrustAndLegalModal, TrustPageTab } from './TrustAndLegalModal';
+const TrustAndLegalModal = React.lazy(() =>
+  import('./TrustAndLegalModal').then((m) => ({ default: m.TrustAndLegalModal }))
+);
+import type { TrustPageTab } from './TrustAndLegalModal';
 import { copyToClipboard } from '../utils/clipboard';
 import { audioFx } from '../utils/audioFx';
 
@@ -620,46 +625,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
             <RGSBrandLogo variant="header" />
           </button>
 
-          <nav aria-label="Gateway Navigation" className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => openJoinPopup('free_gaming')}
-              className="rgs-btn-3d rgs-btn-3d-active inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-cyan-500 text-slate-950 text-xs font-extrabold min-h-[36px]"
-            >
-              <UserPlus className="w-3.5 h-3.5 shrink-0" />
-              <span>Register</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveModal('login')}
-              className="rgs-btn-3d inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white text-xs font-bold min-h-[36px]"
-            >
-              <LogIn className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-              <span>Login</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                onClearSignInError?.();
-                setActiveModal('admin');
-              }}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 text-xs font-bold min-h-[36px]"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-              <span>Admin</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setTrustModalTab('about')}
-              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold min-h-[36px]"
-            >
-              <Building2 className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
-              <span>About</span>
-            </button>
-
+          <div className="flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={onToggleDarkMode}
@@ -668,7 +634,7 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
             >
               {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
             </button>
-          </nav>
+          </div>
         </div>
 
         {/* Live Notice Strip */}
@@ -835,22 +801,13 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>Admin Control</span>
               </button>
-              <div className="flex items-center gap-3 text-slate-500 dark:text-slate-400">
-                <button
-                  type="button"
-                  onClick={() => setActiveModal('more')}
-                  className="font-semibold hover:text-cyan-500"
-                >
-                  Directory
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTrustModalTab('contact')}
-                  className="font-semibold hover:text-cyan-500"
-                >
-                  Contact
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setActiveModal('more')}
+                className="font-semibold text-slate-500 dark:text-slate-400 hover:text-cyan-500"
+              >
+                Directory
+              </button>
             </div>
           </div>
         </div>
@@ -890,11 +847,15 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
       {/* ============================================================ */}
       {/* HOME 7-PHOTO SLIDER POPUP (ONLY ON HOME, ONLY IF UPLOADED)   */}
       {/* ============================================================ */}
-      <HomePromoSliderModal
-        open={showHomePromoPopup}
-        slides={activePromoSlides}
-        onClose={() => setPromoDismissed(true)}
-      />
+      {showHomePromoPopup && (
+        <Suspense fallback={null}>
+          <HomePromoSliderModal
+            open={showHomePromoPopup}
+            slides={activePromoSlides}
+            onClose={() => setPromoDismissed(true)}
+          />
+        </Suspense>
+      )}
 
       {/* ============================================================ */}
       {/* MODAL 1: WELCOME SHOWCASE                                    */}
@@ -2087,17 +2048,6 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                       <div className="text-[11px] text-slate-500 rgs-wrap-safe">{item.subtitle}</div>
                     </button>
                   ))}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveModal(null);
-                      setTrustModalTab('about');
-                    }}
-                    className="w-full text-left p-3 rounded-xl border border-cyan-500/30 bg-cyan-500/5 text-xs font-bold text-cyan-600 dark:text-cyan-400 flex items-center gap-2"
-                  >
-                    <FileText className="w-4 h-4 shrink-0" />
-                    <span>Open About, Products, Contact &amp; Legal Center</span>
-                  </button>
                 </div>
 
                 <div className="md:col-span-7 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 space-y-3 text-xs">
@@ -2131,7 +2081,15 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
                   {selectedMoreId === 'map' && (
                     <div className="space-y-2.5">
                       <div className="text-sm font-extrabold">Live RGS Hangout Map</div>
-                      <ArenaMapView darkMode={darkMode} compact />
+                      <Suspense
+                        fallback={
+                          <div className="py-12 text-center text-xs text-slate-500">
+                            Loading Hangout Map...
+                          </div>
+                        }
+                      >
+                        <ArenaMapView darkMode={darkMode} compact />
+                      </Suspense>
                     </div>
                   )}
 
@@ -2264,13 +2222,17 @@ export const RGSGatewayPortal: React.FC<RGSGatewayPortalProps> = ({
       )}
 
       {/* Public Trust, About Us, Products, Contact/Telegram, FAQ, Privacy, Terms, Disclaimer Modal */}
-      <TrustAndLegalModal
-        open={trustModalTab !== null}
-        initialTab={trustModalTab || 'about'}
-        systemConfig={systemConfig}
-        superAdminPhoto={superAdminPhoto}
-        onClose={() => setTrustModalTab(null)}
-      />
+      {trustModalTab !== null && (
+        <Suspense fallback={null}>
+          <TrustAndLegalModal
+            open={trustModalTab !== null}
+            initialTab={trustModalTab || 'about'}
+            systemConfig={systemConfig}
+            superAdminPhoto={superAdminPhoto}
+            onClose={() => setTrustModalTab(null)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

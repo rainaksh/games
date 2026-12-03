@@ -838,7 +838,7 @@ service cloud.firestore {
 
     // Public Player Profiles (No PII)
     match /players/{uid} {
-      allow get: if isSignedIn() && isValidId(uid) && (existing().isBanned == false || isOwner(uid) || isAdmin());
+      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin() || resource == null || existing().isBanned == false);
       allow list: if isSignedIn() && (resource.data.isBanned == false || isAdmin());
       allow create: if (isOwner(uid) || isAdmin())
         && isValidId(uid)
@@ -846,7 +846,7 @@ service cloud.firestore {
         && incoming().uid == uid
         && incoming().isMuted == false
         && incoming().isBanned == false
-        && incoming().role == 'user'
+        && (incoming().role == 'user' || (isAdmin() && incoming().role == 'admin'))
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isSignedIn()
@@ -963,10 +963,11 @@ service cloud.firestore {
     // Gift Records Ledger (Private gifts hidden from non-participants)
     match /gift_records/{recordId} {
       allow get: if isSignedIn() && isValidId(recordId) && (
+        isAdmin() ||
+        resource == null ||
         existing().isPrivate == false ||
         existing().senderUid == request.auth.uid ||
-        existing().recipientUid == request.auth.uid ||
-        isAdmin()
+        existing().recipientUid == request.auth.uid
       );
       allow list: if isSignedIn() && (
         resource.data.isPrivate == false ||
@@ -1004,9 +1005,10 @@ service cloud.firestore {
     // Multi-Slot BFF Bonds (4000 Gold Auction or 1000 Guard)
     match /bff_bonds/{bondId} {
       allow get: if isSignedIn() && isValidId(bondId) && (
+        isAdmin() ||
+        resource == null ||
         existing().status == 'active' ||
-        request.auth.uid in existing().participants ||
-        isAdmin()
+        request.auth.uid in existing().participants
       );
       allow list: if isSignedIn() && (
         resource.data.status == 'active' ||
@@ -1166,7 +1168,7 @@ service cloud.firestore {
 
       // Live WebRTC Audio Signaling inside Voice Rooms
       match /rtc_signals/{signalId} {
-        allow get: if isSignedIn() && isValidId(signalId) && (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid || isAdmin());
+        allow get: if isSignedIn() && isValidId(signalId) && (isAdmin() || resource == null || existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
         allow list: if isSignedIn() && (resource.data.toUid == request.auth.uid || resource.data.fromUid == request.auth.uid);
         allow create: if isSignedIn()
           && isValidId(signalId)
@@ -1182,7 +1184,7 @@ service cloud.firestore {
 
     // Social Moments
     match /moments/{momentId} {
-      allow get: if isSignedIn() && isValidId(momentId) && (existing().isFlagged == false || existing().authorUid == request.auth.uid || isAdmin());
+      allow get: if isSignedIn() && isValidId(momentId) && (isAdmin() || resource == null || existing().isFlagged == false || existing().authorUid == request.auth.uid);
       allow list: if isSignedIn() && (resource.data.isFlagged == false || isAdmin());
       allow create: if isSignedIn()
         && isValidId(momentId)
@@ -1285,7 +1287,7 @@ service cloud.firestore {
 
     // Private Direct Messages (Strict participant isolation)
     match /direct_messages/{threadId} {
-      allow get: if isSignedIn() && isValidId(threadId) && (request.auth.uid in existing().participants || isAdmin());
+      allow get: if isSignedIn() && isValidId(threadId) && (isAdmin() || resource == null || request.auth.uid in existing().participants);
       allow list: if isSignedIn() && (request.auth.uid in resource.data.participants || isAdmin());
       allow create: if isSignedIn()
         && isValidId(threadId)
@@ -1301,7 +1303,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
 
       match /messages/{msgId} {
-        allow get: if isSignedIn() && isValidId(msgId) && (request.auth.uid in existing().participants || isAdmin());
+        allow get: if isSignedIn() && isValidId(msgId) && (isAdmin() || resource == null || request.auth.uid in existing().participants);
         allow list: if isSignedIn() && (request.auth.uid in resource.data.participants || isAdmin());
         allow create: if isSignedIn()
           && isValidId(msgId)
@@ -1315,7 +1317,7 @@ service cloud.firestore {
 
     // Relationship Tag Bonds
     match /relationships/{relId} {
-      allow get: if isSignedIn() && isValidId(relId) && (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid || isAdmin());
+      allow get: if isSignedIn() && isValidId(relId) && (isAdmin() || resource == null || existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
       allow list: if isSignedIn() && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid || isAdmin());
       allow create: if isSignedIn()
         && isValidId(relId)
@@ -1340,7 +1342,7 @@ service cloud.firestore {
 
     // Facebook-style Friendships (Requests, Accepted Friends, Unfriend/Cancel)
     match /friendships/{friendshipId} {
-      allow get: if isSignedIn() && isValidId(friendshipId) && (request.auth.uid in existing().participants || isAdmin());
+      allow get: if isSignedIn() && isValidId(friendshipId) && (isAdmin() || resource == null || request.auth.uid in existing().participants);
       allow list: if isSignedIn() && (request.auth.uid in resource.data.participants || isAdmin());
       allow create: if isSignedIn()
         && isValidId(friendshipId)
@@ -1367,7 +1369,7 @@ service cloud.firestore {
 
     // Admin Moderation Reports
     match /reports/{reportId} {
-      allow get: if isSignedIn() && isValidId(reportId) && (existing().reporterUid == request.auth.uid || isAdmin());
+      allow get: if isSignedIn() && isValidId(reportId) && (isAdmin() || resource == null || existing().reporterUid == request.auth.uid);
       allow list: if isSignedIn() && (resource.data.reporterUid == request.auth.uid || isAdmin());
       allow create: if isSignedIn()
         && isValidId(reportId)
@@ -1508,7 +1510,7 @@ service cloud.firestore {
 
     // Contact Us Support Inquiries
     match /support_inquiries/{inquiryId} {
-      allow get: if isSignedIn() && isValidId(inquiryId) && (existing().uid == request.auth.uid || isAdmin());
+      allow get: if isSignedIn() && isValidId(inquiryId) && (isAdmin() || resource == null || existing().uid == request.auth.uid);
       allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
       allow create: if isSignedIn()
         && isValidId(inquiryId)
@@ -1529,7 +1531,7 @@ service cloud.firestore {
 
     // Enemy / Rivalry System (Mark Nemesis, H2H Duels, Peace Treaty, Block)
     match /rivalries/{rivalryId} {
-      allow get: if isSignedIn() && isValidId(rivalryId) && (request.auth.uid in existing().participants || isAdmin());
+      allow get: if isSignedIn() && isValidId(rivalryId) && (isAdmin() || resource == null || request.auth.uid in existing().participants);
       allow list: if isSignedIn() && (request.auth.uid in resource.data.participants || isAdmin());
       allow create: if isSignedIn()
         && isValidId(rivalryId)

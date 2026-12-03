@@ -134,25 +134,43 @@ const TasksView = React.lazy(() =>
 const ArenaMapView = React.lazy(() =>
   import('./components/views/ArenaMapView').then((m) => ({ default: m.ArenaMapView }))
 );
-import { DailyCheckInModal } from './components/DailyCheckInModal';
-import { GiftAndProfileModal, ShowcaseTab } from './components/GiftAndProfileModal';
-import { WorkspaceStudioModal } from './components/WorkspaceStudioModal';
+const DailyCheckInModal = React.lazy(() =>
+  import('./components/DailyCheckInModal').then((m) => ({ default: m.DailyCheckInModal }))
+);
+const GiftAndProfileModal = React.lazy(() =>
+  import('./components/GiftAndProfileModal').then((m) => ({ default: m.GiftAndProfileModal }))
+);
+import type { ShowcaseTab } from './components/GiftAndProfileModal';
+const WorkspaceStudioModal = React.lazy(() =>
+  import('./components/WorkspaceStudioModal').then((m) => ({ default: m.WorkspaceStudioModal }))
+);
 import { AvatarFrameBadge } from './components/AvatarFrameBadge';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { RGSBrandLogo, RGSEmblem, RGSWordmark } from './components/RGSBrandLogo';
-import { RGSGatewayPortal } from './components/RGSGatewayPortal';
-import {
-  RGSCompleteRegistrationModal,
-  RGSPlanUpgradeModal,
-} from './components/RGSRegistrationModal';
+const RGSGatewayPortal = React.lazy(() =>
+  import('./components/RGSGatewayPortal').then((m) => ({ default: m.RGSGatewayPortal }))
+);
+const RGSCompleteRegistrationModal = React.lazy(() =>
+  import('./components/RGSRegistrationModal').then((m) => ({ default: m.RGSCompleteRegistrationModal }))
+);
+const RGSPlanUpgradeModal = React.lazy(() =>
+  import('./components/RGSRegistrationModal').then((m) => ({ default: m.RGSPlanUpgradeModal }))
+);
 import { LiveWallpaper } from './components/LiveWallpaper';
-import { WallpaperCustomizerModal } from './components/WallpaperCustomizerModal';
-import {
-  MenuDestination,
-  UnifiedSystemsMenuModal,
-} from './components/UnifiedSystemsMenuModal';
-import { HomePromoSliderModal } from './components/HomePromoSliderModal';
-import { TrustAndLegalModal, TrustPageTab } from './components/TrustAndLegalModal';
+const WallpaperCustomizerModal = React.lazy(() =>
+  import('./components/WallpaperCustomizerModal').then((m) => ({ default: m.WallpaperCustomizerModal }))
+);
+const UnifiedSystemsMenuModal = React.lazy(() =>
+  import('./components/UnifiedSystemsMenuModal').then((m) => ({ default: m.UnifiedSystemsMenuModal }))
+);
+import type { MenuDestination } from './components/UnifiedSystemsMenuModal';
+const HomePromoSliderModal = React.lazy(() =>
+  import('./components/HomePromoSliderModal').then((m) => ({ default: m.HomePromoSliderModal }))
+);
+const TrustAndLegalModal = React.lazy(() =>
+  import('./components/TrustAndLegalModal').then((m) => ({ default: m.TrustAndLegalModal }))
+);
+import type { TrustPageTab } from './components/TrustAndLegalModal';
 import { clearWorkspaceToken } from './services/googleWorkspaceService';
 import { micAudioMonitor } from './utils/micAudioMonitor';
 import { recordDailyActivity } from './utils/dailyActivityTracker';
@@ -421,23 +439,31 @@ export const App: React.FC = () => {
         setDraftUsernameEdit(unsyncedDraft.username);
       }
       const cached = loadOfflineProfileCache(user.uid);
-      if (cached) setPlayer(cached);
+      const canFastBoot = Boolean(cached && cached.registrationCompleted && !unsyncedDraft);
+      if (cached) {
+        setPlayer(cached);
+        if (canFastBoot) {
+          setAuthReady(true);
+        }
+      }
+
+      // Sync time in background without blocking initial UI
+      void syncLiveApiTime(false, user.uid).catch(() => {});
 
       try {
-        const existingSnap = await getDoc(doc(db, 'players', user.uid)).catch(() => null);
-        if (unsyncedDraft && (!existingSnap?.exists() || !existingSnap.data()?.registrationCompleted)) {
-          setPendingSyncDraft(unsyncedDraft);
-          setSignInError(
-            'Your registration was saved locally on this device, but did not finish syncing to the server.'
-          );
-          setAuthReady(true);
-          return;
+        if (unsyncedDraft) {
+          const existingSnap = await getDoc(doc(db, 'players', user.uid)).catch(() => null);
+          if (!existingSnap?.exists() || !existingSnap.data()?.registrationCompleted) {
+            setPendingSyncDraft(unsyncedDraft);
+            setSignInError(
+              'Your registration was saved locally on this device, but did not finish syncing to the server.'
+            );
+            setAuthReady(true);
+            return;
+          }
         }
 
-        const [provisioned, syncedTime] = await Promise.all([
-          ensurePlayerProvisioned(user, pendingSponsor),
-          syncLiveApiTime(false, user.uid),
-        ]);
+        const provisioned = await ensurePlayerProvisioned(user, pendingSponsor);
         if (provisioned.registrationCompleted) {
           clearIncompleteRegDraft(user.uid);
           setPendingSyncDraft(null);
@@ -453,7 +479,7 @@ export const App: React.FC = () => {
         } else if (
           !autoPromptedCheckInRef.current &&
           provisioned.registrationCompleted &&
-          !getDailyCheckInStatus(provisioned, syncedTime.nowMs).checkedInToday
+          !getDailyCheckInStatus(provisioned, Date.now()).checkedInToday
         ) {
           autoPromptedCheckInRef.current = true;
           setShowCheckInModal(true);
@@ -1245,22 +1271,30 @@ export const App: React.FC = () => {
     return (
       <>
         {gmpQuotaBanner}
-        <RGSGatewayPortal
-          systemConfig={systemConfig}
-          promoSlides={promoSlides}
-          superAdminPhoto={superAdminPlayer?.avatarConfig?.photoDataUrl}
-          pendingSponsor={pendingSponsor}
-          onChangePendingSponsor={setPendingSponsor}
-          selectedPlanId={selectedGatewayPlan}
-          onSelectPlanId={setSelectedGatewayPlan}
-          signInError={signInError}
-          onClearSignInError={() => setSignInError('')}
-          darkMode={darkMode}
-          onToggleDarkMode={() => setDarkMode((d) => !d)}
-          onPasswordLogin={handlePasswordLogin}
-          onPasswordRegisterWithDraft={handlePasswordRegisterWithDraft}
-          onAdminPasswordLogin={handleAdminPasswordLogin}
-        />
+        <Suspense
+          fallback={
+            <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#070B14]">
+              <RGSBrandLogo variant="hero" className="items-center text-center" />
+            </div>
+          }
+        >
+          <RGSGatewayPortal
+            systemConfig={systemConfig}
+            promoSlides={promoSlides}
+            superAdminPhoto={superAdminPlayer?.avatarConfig?.photoDataUrl}
+            pendingSponsor={pendingSponsor}
+            onChangePendingSponsor={setPendingSponsor}
+            selectedPlanId={selectedGatewayPlan}
+            onSelectPlanId={setSelectedGatewayPlan}
+            signInError={signInError}
+            onClearSignInError={() => setSignInError('')}
+            darkMode={darkMode}
+            onToggleDarkMode={() => setDarkMode((d) => !d)}
+            onPasswordLogin={handlePasswordLogin}
+            onPasswordRegisterWithDraft={handlePasswordRegisterWithDraft}
+            onAdminPasswordLogin={handleAdminPasswordLogin}
+          />
+        </Suspense>
       </>
     );
   }
@@ -1700,13 +1734,6 @@ export const App: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('store')}
-              className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-400 hover:text-slate-950"
-            >
-              Store
-            </button>
-            <button
-              type="button"
               onClick={() => setActiveTab('analytics')}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${
                 activeTab === 'analytics'
@@ -2073,111 +2100,127 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      <DailyCheckInModal
-        player={player}
-        open={showCheckInModal}
-        onClose={() => setShowCheckInModal(false)}
-        onGoToStore={() => {
-          setActiveRoomId(null);
-          setQuickGame('NONE');
-          setActiveTab('store');
-        }}
-      />
+      <Suspense fallback={null}>
+        {showCheckInModal && (
+          <DailyCheckInModal
+            player={player}
+            open={showCheckInModal}
+            onClose={() => setShowCheckInModal(false)}
+            onGoToStore={() => {
+              setActiveRoomId(null);
+              setQuickGame('NONE');
+              setActiveTab('store');
+            }}
+          />
+        )}
 
-      {inspectedTarget && (
-        <GiftAndProfileModal
-          open={true}
-          viewer={player}
-          target={inspectedTarget.player}
-          allPlayers={allPlayers}
-          initialTab={inspectedTarget.tab}
-          roomIdContext={activeRoomId || ''}
-          onClose={() => setInspectedTarget(null)}
-          onStartChat={(peer) => {
-            setInspectedTarget(null);
-            setActiveRoomId(null);
-            setDmTargetPeer(peer);
-            setActiveTab('social');
-          }}
-          onEnterRoom={(rid) => {
-            setInspectedTarget(null);
-            enterRoom(rid);
-          }}
-          onJoinMatch={async (matchId) => {
-            const cleanMatchId = matchId.trim();
-            if (!isValidFirestoreId(cleanMatchId)) return;
-            try {
-              const snap = await getDoc(doc(db, 'game_matches', cleanMatchId));
-              if (snap.exists()) {
-                const data = snap.data() as { gameType?: PartyGameType };
-                if (data.gameType) {
-                  setInspectedTarget(null);
-                  setActiveRoomId(null);
-                  setPendingMatchId(cleanMatchId);
-                  setQuickGame(data.gameType);
-                  setActiveTab('games');
+        {inspectedTarget && (
+          <GiftAndProfileModal
+            open={true}
+            viewer={player}
+            target={inspectedTarget.player}
+            allPlayers={allPlayers}
+            initialTab={inspectedTarget.tab}
+            roomIdContext={activeRoomId || ''}
+            onClose={() => setInspectedTarget(null)}
+            onStartChat={(peer) => {
+              setInspectedTarget(null);
+              setActiveRoomId(null);
+              setDmTargetPeer(peer);
+              setActiveTab('social');
+            }}
+            onEnterRoom={(rid) => {
+              setInspectedTarget(null);
+              enterRoom(rid);
+            }}
+            onJoinMatch={async (matchId) => {
+              const cleanMatchId = matchId.trim();
+              if (!isValidFirestoreId(cleanMatchId)) return;
+              try {
+                const snap = await getDoc(doc(db, 'game_matches', cleanMatchId));
+                if (snap.exists()) {
+                  const data = snap.data() as { gameType?: PartyGameType };
+                  if (data.gameType) {
+                    setInspectedTarget(null);
+                    setActiveRoomId(null);
+                    setPendingMatchId(cleanMatchId);
+                    setQuickGame(data.gameType);
+                    setActiveTab('games');
+                  }
                 }
+              } catch {
+                // Ignore
               }
-            } catch {
-              // Ignore
-            }
-          }}
-        />
-      )}
-      {!isAdmin && player.registrationCompleted === false && (
-        <RGSCompleteRegistrationModal
-          player={player}
-          privInfo={privateInfo}
-          authEmail={authUser.email || ''}
-          systemConfig={systemConfig}
-          initialPlanId={selectedGatewayPlan}
-          initialSponsor={pendingSponsor}
-          onSignOut={handleSignOut}
-        />
-      )}
+            }}
+          />
+        )}
+        {!isAdmin && player.registrationCompleted === false && (
+          <RGSCompleteRegistrationModal
+            player={player}
+            privInfo={privateInfo}
+            authEmail={authUser.email || ''}
+            systemConfig={systemConfig}
+            initialPlanId={selectedGatewayPlan}
+            initialSponsor={pendingSponsor}
+            onSignOut={handleSignOut}
+          />
+        )}
 
-      <RGSPlanUpgradeModal
-        open={showUpgradeModal}
-        player={player}
-        privInfo={privateInfo}
-        systemConfig={systemConfig}
-        onClose={() => setShowUpgradeModal(false)}
-      />
+        {showUpgradeModal && (
+          <RGSPlanUpgradeModal
+            open={showUpgradeModal}
+            player={player}
+            privInfo={privateInfo}
+            systemConfig={systemConfig}
+            onClose={() => setShowUpgradeModal(false)}
+          />
+        )}
 
-      <WorkspaceStudioModal
-        open={showWorkspaceModal}
-        player={player}
-        onClose={() => setShowWorkspaceModal(false)}
-      />
+        {showWorkspaceModal && (
+          <WorkspaceStudioModal
+            open={showWorkspaceModal}
+            player={player}
+            onClose={() => setShowWorkspaceModal(false)}
+          />
+        )}
 
-      <WallpaperCustomizerModal
-        open={showWallpaperModal}
-        onClose={() => setShowWallpaperModal(false)}
-      />
+        {showWallpaperModal && (
+          <WallpaperCustomizerModal
+            open={showWallpaperModal}
+            onClose={() => setShowWallpaperModal(false)}
+          />
+        )}
 
-      <UnifiedSystemsMenuModal
-        open={showSystemsModal}
-        player={player}
-        isAdmin={isAdmin}
-        onClose={() => setShowSystemsModal(false)}
-        onSelect={handleSelectMenuDestination}
-      />
+        {showSystemsModal && (
+          <UnifiedSystemsMenuModal
+            open={showSystemsModal}
+            player={player}
+            isAdmin={isAdmin}
+            onClose={() => setShowSystemsModal(false)}
+            onSelect={handleSelectMenuDestination}
+          />
+        )}
 
-      <TrustAndLegalModal
-        open={trustModalTab !== null}
-        initialTab={trustModalTab || 'about'}
-        systemConfig={systemConfig}
-        player={player}
-        superAdminPhoto={superAdminPlayer?.avatarConfig?.photoDataUrl}
-        onClose={() => setTrustModalTab(null)}
-      />
+        {trustModalTab !== null && (
+          <TrustAndLegalModal
+            open={trustModalTab !== null}
+            initialTab={trustModalTab || 'about'}
+            systemConfig={systemConfig}
+            player={player}
+            superAdminPhoto={superAdminPlayer?.avatarConfig?.photoDataUrl}
+            onClose={() => setTrustModalTab(null)}
+          />
+        )}
 
-      {/* Home-only 7-Photo Slider Popup (only if Admin uploaded at least 1 photo) */}
-      <HomePromoSliderModal
-        open={showHomePromoModal}
-        slides={activePromoSlides}
-        onClose={() => setHomePromoDismissed(true)}
-      />
+        {/* Home-only 7-Photo Slider Popup (only if Admin uploaded at least 1 photo) */}
+        {showHomePromoModal && (
+          <HomePromoSliderModal
+            open={showHomePromoModal}
+            slides={activePromoSlides}
+            onClose={() => setHomePromoDismissed(true)}
+          />
+        )}
+      </Suspense>
 
       {/* Rejected Member Login Reason Popup (persists user data & explains rejection on every login) */}
       {player.approvalStatus === 'rejected' && !rejectedDismissedForSession && (
